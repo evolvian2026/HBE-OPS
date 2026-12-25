@@ -1,0 +1,6 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1><p>{{ subtitle }}</p>
+<form method="post" class="panel">{% include "ops/_form.html" %}<button>Save</button></form>
+{% endblock %}

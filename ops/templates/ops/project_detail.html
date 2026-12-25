@@ -1,0 +1,26 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ project.code }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'projects' %}">← Projects</a></p>
+<h1>{{ project.name }}</h1>
+<p>{{ project.college }} · {{ project.code }} · {{ project.start_date|date:"j M Y" }} – {{ project.end_date|date:"j M Y" }}</p>
+<h2>Batches</h2>
+<div class="scroll"><table><thead><tr><th>Batch</th><th>Students</th><th>Class representative</th><th>Phone</th></tr></thead><tbody>
+{% for b in batches %}<tr><td>{{ b.name }}</td><td>{{ b.student_count }}</td><td>{{ b.rep_name }}</td><td>{{ b.rep_phone }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Students</h2>
+<form class="filters">
+  <input type="search" name="q" value="{{ query }}" placeholder="Name or roll number" aria-label="Name or roll number">
+  <select name="batch" aria-label="Batch"><option value="">All batches</option>
+  {% for b in batches %}<option value="{{ b.pk }}"{% if batch_id == b.pk|stringformat:"d" %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+  <button>Search</button>
+</form>
+<p><small>{{ page.paginator.count }} students</small></p>
+<div class="scroll"><table><thead><tr><th>Roll number</th><th>Name</th><th>Batch</th><th>Email</th><th>Phone</th><th></th></tr></thead><tbody>
+{% for s in page %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td>
+<td>{% for b in s.batches.all %}{% if b.project_id == project.pk %}{{ b.name }} {% endif %}{% endfor %}</td>
+<td>{{ s.email }}</td><td>{{ s.phone }}</td><td><a href="{% url 'student_edit' s.pk %}">Edit</a></td></tr>
+{% empty %}<tr><td colspan="6">No students found.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "ops/_pager.html" %}
+{% endblock %}

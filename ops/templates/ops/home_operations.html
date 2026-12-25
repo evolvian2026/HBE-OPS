@@ -1,0 +1,11 @@
+{% extends "ops/base.html" %}
+{% block content %}
+<h1>Today, {{ today|date:"j F Y" }}</h1>
+<div class="stats">{% for label, count, url in counts %}<a href="{% url url %}"><strong>{{ count }}</strong>{{ label }}</a>{% endfor %}</div>
+{% if todo %}
+<h2>Needs attention</h2>
+<ul class="todo">{% for label, detail, url in todo %}<li><a href="{{ url }}">{{ label }}</a><small>{{ detail|truncatechars:200 }}</small></li>{% endfor %}</ul>
+{% endif %}
+<h2>Today's classes</h2>
+{% include "ops/_sessions.html" %}
+{% endblock %}

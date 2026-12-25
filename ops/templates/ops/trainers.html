@@ -1,0 +1,16 @@
+{% extends "ops/base.html" %}
+{% block title %}Trainers{% endblock %}
+{% block content %}
+<h1>Trainers</h1>
+<form class="filters">
+  <input type="search" name="q" value="{{ query }}" placeholder="Name, code or subject" aria-label="Name, code or subject">
+  <label><input type="checkbox" name="waiting" value="1"{% if waiting %} checked{% endif %}> Never logged in</label>
+  <button>Search</button>
+</form>
+<div class="scroll"><table><thead><tr><th>Code</th><th>Name</th><th>Subjects</th><th>Contact</th><th>Status</th><th></th></tr></thead><tbody>
+{% for p in page %}<tr><td>{{ p.trainer_code }}</td><td>{{ p.full_name }}</td><td>{{ p.subjects }}</td><td>{{ p.email }}<br><small>{{ p.phone }}</small></td>
+<td>{% include "ops/_person_status.html" %}</td><td>{% include "ops/_person_actions.html" %}</td></tr>
+{% empty %}<tr><td colspan="6">No trainers found.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "ops/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "ops/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<form method="post" class="panel narrow">
+<h1>Log in</h1>
+{% csrf_token %}
+{% if form.errors %}<p class="notice error">The email or password is wrong. After 10 wrong tries the account is paused for 15 minutes.</p>{% endif %}
+<div class="field"><label for="id_username">Email</label><input type="email" name="username" id="id_username" autocomplete="username" required autofocus></div>
+<div class="field"><label for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
+<input type="hidden" name="next" value="{{ next }}">
+<button>Log in</button>
+<p><small>First time here, or forgot your password? Ask the central team for a login link.</small></p>
+</form>
+{% endblock %}

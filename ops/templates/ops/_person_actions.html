@@ -1,0 +1,4 @@
+<div class="actions">
+{% if p.is_active %}<form method="post" action="{% url 'login_link' p.pk %}">{% csrf_token %}<button class="link">Create login link</button></form>{% endif %}
+{% if p != user %}<form method="post" action="{% url 'toggle_active' p.pk %}">{% csrf_token %}<button class="link">{% if p.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}
+</div>

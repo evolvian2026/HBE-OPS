@@ -1,0 +1,15 @@
+{% if sessions %}
+<div class="scroll"><table>
+<thead><tr><th>Time</th><th>Class</th><th>Batch</th><th>Trainer</th><th>Venue</th><th></th></tr></thead>
+<tbody>
+{% for s in sessions %}
+<tr{% if s.status == "cancelled" %} class="off"{% endif %}>
+  <td class="nowrap">{{ s.starts_at|date:"H:i" }}–{{ s.ends_at|date:"H:i" }}</td>
+  <td>{{ s.subject }}{% if s.status == "cancelled" %} <span class="tag bad">Cancelled</span><br><small>{{ s.note }}</small>{% endif %}</td>
+  <td>{{ s.batch.project.college }}<br><small>{{ s.batch }}</small></td>
+  <td>{{ s.trainer }}</td><td>{{ s.venue }}</td>
+  <td><a href="{% url 'session_edit' s.pk %}">Edit</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">No classes on this day.</p>{% endif %}

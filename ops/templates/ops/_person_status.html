@@ -1,0 +1,1 @@
+{% if not p.is_active %}<span class="tag bad">Deactivated</span>{% elif p.last_login %}<span class="tag good">Active</span>{% else %}<span class="tag">Never logged in</span>{% endif %}

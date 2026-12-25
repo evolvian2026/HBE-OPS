@@ -1,0 +1,11 @@
+{% extends "ops/base.html" %}
+{% block title %}Timetable{% endblock %}
+{% block content %}
+<h1>{{ day|date:"l, j F Y" }}</h1>
+<form class="filters">
+  <a href="?date={{ previous|date:'Y-m-d' }}">← Previous day</a>
+  <input type="date" name="date" value="{{ day|date:'Y-m-d' }}" aria-label="Date"><button>Go</button>
+  <a href="?date={{ following|date:'Y-m-d' }}">Next day →</a>
+</form>
+{% include "ops/_sessions.html" %}
+{% endblock %}

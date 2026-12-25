@@ -1,0 +1,17 @@
+{% extends "ops/base.html" %}
+{% block title %}My classes{% endblock %}
+{% block content %}
+<h1>My classes</h1>
+{% regroup sessions by starts_at|date:"Y-m-d" as days %}
+{% for day in days %}
+<h2>{{ day.list.0.starts_at|date:"l, j F" }}{% if day.list.0.starts_at|date:"Y-m-d" == today|date:"Y-m-d" %} <span class="tag">Today</span>{% endif %}</h2>
+{% for s in day.list %}
+<div class="card{% if s.status == 'cancelled' %} off{% endif %}">
+  <p class="time">{{ s.starts_at|date:"g:i A" }} – {{ s.ends_at|date:"g:i A" }}{% if s.status == "cancelled" %} <span class="tag bad">Cancelled</span>{% endif %}</p>
+  <h3>{{ s.subject }}</h3>
+  <p>{{ s.batch.project.college }}, {{ s.batch.name }}<br>{{ s.venue }}</p>
+  {% if s.status != "cancelled" %}<a href="{% url 'my_batch' s.batch_id %}">Student list</a>{% endif %}
+</div>
+{% endfor %}
+{% empty %}<p class="empty">You have no classes in the next 7 days.</p>{% endfor %}
+{% endblock %}

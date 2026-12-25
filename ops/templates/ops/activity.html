@@ -1,0 +1,10 @@
+{% extends "ops/base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<h1>Activity</h1>
+<div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+{% for a in page %}<tr><td class="nowrap">{{ a.at|date:"j M Y, H:i" }}</td><td>{{ a.actor }}</td><td>{{ a.action }}</td><td>{{ a.detail|truncatechars:600|linebreaksbr }}</td></tr>
+{% empty %}<tr><td colspan="4">Nothing yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "ops/_pager.html" %}
+{% endblock %}

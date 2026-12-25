@@ -1,0 +1,11 @@
+{% extends "ops/base.html" %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<h1>Staff</h1>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Status</th><th></th></tr></thead><tbody>
+{% for p in people %}<tr><td>{{ p.full_name }}</td><td>{{ p.get_role_display }}</td><td>{{ p.email }}<br><small>{{ p.phone }}</small></td>
+<td>{% include "ops/_person_status.html" %}</td><td>{% include "ops/_person_actions.html" %}</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Add a staff member</h2>
+<form method="post" class="panel">{% include "ops/_form.html" %}<button>Add</button></form>
+{% endblock %}

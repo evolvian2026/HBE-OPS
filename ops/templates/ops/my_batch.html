@@ -1,0 +1,10 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ batch.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'home' %}">← My classes</a></p>
+<h1>{{ batch.name }}</h1>
+<p>{{ batch.project.college }}, {{ batch.project.name }}. {{ students|length }} students.</p>
+<div class="scroll"><table><thead><tr><th>Roll number</th><th>Name</th></tr></thead><tbody>
+{% for s in students %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

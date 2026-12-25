@@ -1,0 +1,13 @@
+{% extends "ops/base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<h1>Projects</h1>
+{% if projects %}
+<div class="scroll"><table><thead><tr><th>Project</th><th>College</th><th>Dates</th><th>Batches</th><th>Students</th></tr></thead><tbody>
+{% for p in projects %}<tr>
+<td><a href="{% url 'project_detail' p.pk %}">{{ p.name }}</a><br><small>{{ p.code }}</small></td><td>{{ p.college }}</td>
+<td class="nowrap">{{ p.start_date|date:"j M Y" }} – {{ p.end_date|date:"j M Y" }}</td><td>{{ p.batch_count }}</td><td>{{ p.student_count }}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">No projects yet. <a href="{% url 'imports' %}">Import your projects</a>.</p>{% endif %}
+{% endblock %}

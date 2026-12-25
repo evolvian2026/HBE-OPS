@@ -1,0 +1,8 @@
+{% extends "ops/base.html" %}
+{% block title %}Login link{% endblock %}
+{% block content %}
+<h1>Login link for {{ person }}</h1>
+<p>Send this link privately to {{ person }}{% if person.phone %} on {{ person.phone }}{% endif %}. They use it to choose a password, then log in with <strong>{{ person.email }}</strong>.</p>
+<input class="wide" readonly value="{{ link }}" aria-label="Login link">
+<p><small>The link works once and expires after 3 days. Anyone who has it can set the password, so do not post it in a group.</small></p>
+{% endblock %}

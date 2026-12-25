@@ -1,0 +1,22 @@
+{% extends "ops/base.html" %}
+{% block title %}Import{% endblock %}
+{% block content %}
+<h1>Import spreadsheets</h1>
+<p>Every row is checked first. Nothing is saved until you confirm, and a file with errors cannot be imported.</p>
+<form method="post" enctype="multipart/form-data" class="panel">{% include "ops/_form.html" %}<button>Check file</button></form>
+<h2>Files, in the order to import them</h2>
+<div class="grid">
+{% for kind, label, columns in guides %}
+<div class="card"><h3>{{ forloop.counter }}. {{ label }}</h3>
+<p><small>{% for c in columns %}{{ c.title }}{% if not c.required %} (optional){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</small></p>
+<p><a href="{% url 'import_file' kind 'template' %}">Blank template</a> · <a href="{% url 'import_file' kind 'sample' %}">Sample file</a>{% if kind == "students" %} · <a href="{% url 'import_file' kind 'with-errors' %}">Sample with errors</a>{% endif %}</p></div>
+{% endfor %}
+</div>
+{% if recent %}
+<h2>Recent imports</h2>
+<div class="scroll"><table><thead><tr><th>When</th><th>File</th><th>Type</th><th>By</th><th>Result</th></tr></thead><tbody>
+{% for r in recent %}<tr><td class="nowrap">{{ r.uploaded_at|date:"j M, H:i" }}</td><td>{{ r.file_name }}</td><td>{{ r.get_kind_display }}</td><td>{{ r.uploaded_by }}</td>
+<td>{% if r.status == "preview" %}<a href="{% url 'import_preview' r.pk %}">{{ r.get_status_display }}</a>{% else %}{{ r.get_status_display }}{% if r.summary %}: {{ r.summary }}{% endif %}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

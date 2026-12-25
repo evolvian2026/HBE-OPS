@@ -1,0 +1,31 @@
+{% extends "ops/base.html" %}
+{% block title %}Check import{% endblock %}
+{% block content %}
+<h1>Check: {{ run.get_kind_display }}</h1>
+<p>{{ run.file_name }}, {{ total }} rows</p>
+{% if report.ok %}
+<p class="notice success">No errors. {{ report.summary|capfirst }}.</p>
+{% else %}
+<p class="notice error">{{ report.errors|length }} error{{ report.errors|pluralize }} found. Fix the spreadsheet and upload it again. Nothing has been saved.</p>
+<div class="scroll"><table><thead><tr><th>Row</th><th>Problem</th></tr></thead><tbody>
+{% for e in report.errors|slice:":200" %}<tr><td>{{ e.row }}</td><td>{{ e.message }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if report.errors|length > 200 %}<p>Only the first 200 are shown.</p>{% endif %}
+{% endif %}
+{% if report.warnings %}
+<h2>Please check ({{ report.warnings|length }})</h2>
+<div class="scroll"><table><thead><tr><th>Row</th><th>Warning</th></tr></thead><tbody>
+{% for w in report.warnings|slice:":100" %}<tr><td>{{ w.row }}</td><td>{{ w.message }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if report.warnings|length > 100 %}<p>Only the first 100 are shown.</p>{% endif %}
+{% endif %}
+{% if report.ok and report.changes %}
+<h2>Changes to existing records ({{ report.changes|length }})</h2>
+<ul>{% for c in report.changes|slice:":100" %}<li>{{ c }}</li>{% endfor %}</ul>
+{% if report.changes|length > 100 %}<p>Only the first 100 are shown.</p>{% endif %}
+{% endif %}
+<form method="post" class="filters">{% csrf_token %}
+{% if report.ok %}<button name="action" value="apply">Import {{ total }} rows</button>{% endif %}
+<button name="action" value="discard" class="secondary">Discard</button>
+</form>
+{% endblock %}
