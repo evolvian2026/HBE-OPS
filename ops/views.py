@@ -18,9 +18,10 @@ from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods, require_POST
 
-from . import attendance, content, importer, reports, samples, viva as marks
+from . import attendance, content, importer, reports, samples, viva as marks, whatsapp
 from .auth import admin_only, operations_only, roles_required, trainer_only
 from .errors import Refused
 from .forms import (
@@ -29,7 +30,7 @@ from .forms import (
     UploadForm, VivaForm,
 )
 from .models import (
-    Alert, AuditLog, Batch, Blueprint, Breach, ClassSession, College, ImportRun, MarkChange, Paper,
+    Alert, AuditLog, Batch, Blueprint, Breach, ClassSession, College, ImportRun, MarkChange, Message, Paper,
     Project, Rubric, Student, User, Viva, VivaResult, new_token,
 )
 
@@ -116,6 +117,12 @@ def home(request):
         todo.append(("Approved content to release", str(ready), reverse("papers") + "?status=approved"))
     if waiting:
         todo.append(("Trainers who have never logged in", str(waiting), reverse("trainers") + "?waiting=1"))
+    silent = whatsapp.people_without().count()
+    if silent:
+        todo.append((
+            "People who have not agreed to WhatsApp messages", str(silent), reverse("messages") + "?show=people"
+        ))
+    todo = [(label, detail, reverse("messages") + "?show=problems") for label, detail in whatsapp.health()] + todo
     return render(request, "ops/home_operations.html", {
         "counts": counts, "todo": todo, "today": today,
         "alerts": sorted(
@@ -1198,3 +1205,69 @@ def record(request, pk):
 @trainer_only
 def my_record(request):
     return show_record(request, request.user)
+
+
+# --- WhatsApp ----------------------------------------------------------------
+
+
+@operations_only
+def message_list(request):
+    show = request.GET.get("show", "all")
+    if show == "people":
+        page = page_of(request, whatsapp.people_without().order_by("role", "full_name"))
+    else:
+        items = Message.objects.select_related("user")
+        if show == "problems":
+            items = items.filter(
+                Q(status=Message.Status.FAILED) | Q(status=Message.Status.QUEUED, attempts__gt=0)
+            )
+        page = page_of(request, items)
+        for message in page:
+            message.text = whatsapp.render(message.template, message.params)
+    return render(request, "ops/messages.html", {
+        "page": page, "show": show, "live": whatsapp.is_live(),
+        "choices": [("all", "All messages"), ("problems", "Problems"), ("people", "People not getting messages")],
+    })
+
+
+@admin_only
+def message_templates(request):
+    items = [(name, body, whatsapp.render(name, sample), sample) for name, (body, sample) in whatsapp.TEMPLATES.items()]
+    return render(request, "ops/message_templates.html", {"templates": items, "language": settings.WHATSAPP_LANGUAGE})
+
+
+@login_required
+def my_whatsapp(request):
+    """Only the person can agree to messages; nobody can do it for them."""
+    user = request.user
+    if request.method == "POST":
+        agree = request.POST.get("agree") == "yes" and bool(user.phone)
+        if agree and request.POST.get("number") != user.phone:
+            messages.error(request, "Your phone number was changed. Check the new one below.")
+            return redirect("my_whatsapp")
+        user.whatsapp_number = user.phone if agree else ""
+        user.save(update_fields=["whatsapp_number"])
+        log(request, "WhatsApp messages accepted" if agree else "WhatsApp messages stopped", user.phone)
+        messages.success(request, "You will get class messages on WhatsApp." if agree else "WhatsApp messages stopped.")
+        return redirect("home")
+    return render(request, "ops/my_whatsapp.html", {})
+
+
+@csrf_exempt
+@login_not_required
+@require_http_methods(["GET", "POST"])
+def whatsapp_reports(request):
+    """Meta calls this address with delivery reports and replies."""
+    if request.method == "GET":
+        if not whatsapp.verify_token_ok(request.GET.get("hub.verify_token", "")):
+            raise PermissionDenied
+        return HttpResponse(request.GET.get("hub.challenge", ""), content_type="text/plain")
+    if not whatsapp.signature_ok(request.body, request.headers.get("X-Hub-Signature-256", "")):
+        raise PermissionDenied
+    try:
+        stopped = whatsapp.receive(json.loads(request.body))
+    except (ValueError, AttributeError, TypeError, KeyError, IndexError):
+        return HttpResponse(status=400)
+    for person in stopped:
+        AuditLog.objects.create(actor=person, action="WhatsApp messages stopped", detail="Replied STOP")
+    return HttpResponse("ok")

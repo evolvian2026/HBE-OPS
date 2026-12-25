@@ -2,6 +2,7 @@
 {% block title %}Content{% endblock %}
 {% block content %}
 <h1>Content</h1>
+{% include "ops/_whatsapp.html" %}
 {% if user.role == "reviewer" %}<h2>To review ({{ queue|length }})</h2>
 {% for p in queue %}<div class="card"><p class="time">Needed on {{ p.needed_on|date:"l, j F" }}</p><h3>{{ p.title }}</h3><p>{{ p.get_kind_display }}, {{ p.blueprint.subject }}, {{ p.project.college }}<br>Written by {{ p.author }}{% if p.reviewer %}, being reviewed by {{ p.reviewer }}{% endif %}</p><a href="{% url 'paper_detail' p.pk %}">Open</a></div>
 {% empty %}<p class="empty">Nothing to review.</p>{% endfor %}{% endif %}

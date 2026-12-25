@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>Messages · HBE Ops</title>
+<link rel="stylesheet" href="../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../admin/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../admin/dashboard/index.html">Dashboard</a>
+    <a href="../../admin/projects/index.html">Projects</a>
+    <a href="../../admin/timetable/index.html">Timetable</a>
+    <a href="../../admin/breaches/index.html">Breaches</a>
+    <a href="../../admin/vivas/index.html">Vivas</a>
+    <a href="../../admin/trainers/index.html">Trainers</a>
+    <a href="../../admin/records/index.html">Records</a>
+    <a href="../../admin/colleges/index.html">Colleges</a>
+    <a href="../../admin/import/index.html">Import</a>
+    
+    <a href="../../admin/content/index.html">Content</a>
+    
+    <a href="../../admin/messages/index.html">Messages</a>
+    
+    <a href="../../admin/staff/index.html">Staff</a>
+    <a href="../../admin/activity/index.html">Activity</a>
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <a class="who" href="../../admin/my/whatsapp/index.html" title="WhatsApp messages">Demo Admin</a> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<h1>WhatsApp messages</h1>
+<p class="notice warning">Test mode: messages are recorded here but not sent to anyone.</p>
+<p><a href="../../admin/messages/templates/index.html">Texts for approval</a></p>
+<form class="filters"><select name="show" aria-label="Show"><option value="all" selected>All messages</option><option value="problems">Problems</option><option value="people">People not getting messages</option></select><button>Show</button></form>
+
+<div class="scroll"><table><thead><tr><th>Created</th><th>To</th><th>Message</th><th>Status</th></tr></thead><tbody>
+<tr><td class="nowrap">25 Dec, 18:18</td><td>Demo Central Team<br><small>+910000000198</small></td><td>Class alert: 8 class(es) on 26 December are not confirmed. Trainers: Trainer 1 Sample, Trainer 3 Sample, Trainer 2 Sample, Trainer 4 Sample. Please call them today.</td><td><span class="tag">Test only, not sent</span></td></tr>
+<tr><td class="nowrap">25 Dec, 18:18</td><td>Demo Trainer<br><small>+910000000299</small></td><td>Hello Demo Trainer. Your work is due today: viva marks for Demo Viva. Please submit it in the app.</td><td><span class="tag">Test only, not sent</span></td></tr>
+<tr><td class="nowrap">25 Dec, 18:18</td><td>Demo Trainer<br><small>+910000000299</small></td><td>Hello Demo Trainer. A breach was recorded for your class Demo Class on 24 December: Did not take the class. Result: One day&#x27;s pay deducted (pilot, not applied to pay). If you disagree, dispute it in the app before 27 December, 6:18 PM. After that it cannot be disputed.</td><td><span class="tag">Test only, not sent</span></td></tr>
+<tr><td class="nowrap">25 Dec, 18:18</td><td>Demo Central Team<br><small>+910000000198</small></td><td>Class alert: Trainer has not arrived. Trainer: Demo Trainer, phone +910000000299. Class: Demo Class (DEMO-01 / Demo Batch) at Demo College, 25 December, 6:28 PM. Please act on it in the app.</td><td><span class="tag">Test only, not sent</span></td></tr>
+
+</tbody></table></div>
+
+
+
+
+</main>
+</body>
+</html>

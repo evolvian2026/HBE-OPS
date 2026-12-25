@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>Texts for approval · HBE Ops</title>
+<link rel="stylesheet" href="../../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../../admin/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../../admin/dashboard/index.html">Dashboard</a>
+    <a href="../../../admin/projects/index.html">Projects</a>
+    <a href="../../../admin/timetable/index.html">Timetable</a>
+    <a href="../../../admin/breaches/index.html">Breaches</a>
+    <a href="../../../admin/vivas/index.html">Vivas</a>
+    <a href="../../../admin/trainers/index.html">Trainers</a>
+    <a href="../../../admin/records/index.html">Records</a>
+    <a href="../../../admin/colleges/index.html">Colleges</a>
+    <a href="../../../admin/import/index.html">Import</a>
+    
+    <a href="../../../admin/content/index.html">Content</a>
+    
+    <a href="../../../admin/messages/index.html">Messages</a>
+    
+    <a href="../../../admin/staff/index.html">Staff</a>
+    <a href="../../../admin/activity/index.html">Activity</a>
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <a class="who" href="../../../admin/my/whatsapp/index.html" title="WhatsApp messages">Demo Admin</a> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<p><a href="../../../admin/messages/index.html">← Messages</a></p>
+<h1>Texts for approval</h1>
+<p>WhatsApp must approve each text before it can be sent. In WhatsApp Manager, create one template for each, with exactly this name and text, category <strong>Utility</strong> and language code <strong>en</strong>.</p>
+<div class="card"><h3 class="code">class_reminder</h3><p>Hello {{1}}. You have {{2}} class(es) on {{3}}: {{4}}. Please open the app and confirm by {{5}}, or say that you can&#x27;t come.</p><p><small>Sample values: 1 = Trainer 1 Sample · 2 = 2 · 3 = Tuesday, 16 March · 4 = 9:00 AM at North Sample University; 2:00 PM at North Sample University · 5 = 6:00 PM today</small></p></div><div class="card"><h3 class="code">class_not_started</h3><p>Hello {{1}}. Your class {{2}} at {{3}} was due to start at {{4}} and has not been started in the app. If you are there, start it now. If not, call the central team.</p><p><small>Sample values: 1 = Trainer 1 Sample · 2 = Python · 3 = North Sample University · 4 = 9:00 AM</small></p></div><div class="card"><h3 class="code">checkout_reminder</h3><p>Hello {{1}}. Your class {{2}} ended at {{3}} but you have not checked out. Please finish it in the app before {{4}}, or it will be recorded as a breach.</p><p><small>Sample values: 1 = Trainer 1 Sample · 2 = Python · 3 = 11:00 AM · 4 = 11:30 AM</small></p></div><div class="card"><h3 class="code">breach_recorded</h3><p>Hello {{1}}. A breach was recorded for your class {{2}} on {{3}}: {{4}}. Result: {{5}}. If you disagree, dispute it in the app before {{6}}. After that it cannot be disputed.</p><p><small>Sample values: 1 = Trainer 1 Sample · 2 = Python · 3 = 16 March · 4 = Started 20 min late · 5 = Warning · 6 = 18 March, 11:00 AM</small></p></div><div class="card"><h3 class="code">breach_decided</h3><p>Hello {{1}}. The breach for your class {{2}} on {{3}} has been {{4}}. Result: {{5}}. You can see the details in the app.</p><p><small>Sample values: 1 = Trainer 1 Sample · 2 = Python · 3 = 16 March · 4 = upheld · 5 = Warning</small></p></div><div class="card"><h3 class="code">work_due</h3><p>Hello {{1}}. Your work is due {{2}}: {{3}}. Please submit it in the app.</p><p><small>Sample values: 1 = Trainer 1 Sample · 2 = today · 3 = viva marks for Final Viva</small></p></div><div class="card"><h3 class="code">work_returned</h3><p>Hello {{1}}. Your work was returned to you: {{2}}. Please open the app to see what to fix, then submit it again.</p><p><small>Sample values: 1 = Trainer 1 Sample · 2 = viva marks for Final Viva</small></p></div><div class="card"><h3 class="code">class_problem</h3><p>Class alert: {{1}}. Trainer: {{2}}, phone {{3}}. Class: {{4}} at {{5}}, {{6}}. Please act on it in the app.</p><p><small>Sample values: 1 = Class has not started · 2 = Trainer 1 Sample · 3 = +91 00000 00201 · 4 = Python (SU-TECH-01 / Batch A) · 5 = South Sample University · 6 = 16 March, 9:00 AM</small></p></div><div class="card"><h3 class="code">unconfirmed_classes</h3><p>Class alert: {{1}} class(es) on {{2}} are not confirmed. Trainers: {{3}}. Please call them today.</p><p><small>Sample values: 1 = 3 · 2 = 16 March · 3 = Trainer 1 Sample, Trainer 2 Sample and 1 more</small></p></div>
+
+</main>
+</body>
+</html>

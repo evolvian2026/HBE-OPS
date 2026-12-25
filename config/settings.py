@@ -111,3 +111,11 @@ if not DEBUG:
 DEDUCTIONS_ACTIVE = os.environ.get("DEDUCTIONS_ACTIVE", "0") == "1"
 # Shown to trainers when check-in fails.
 SUPPORT_PHONE = os.environ.get("SUPPORT_PHONE", "")
+
+# WhatsApp Cloud API. Without a token the app runs in test mode and sends nothing.
+WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
+WHATSAPP_PHONE_ID = os.environ.get("WHATSAPP_PHONE_ID", "")
+WHATSAPP_APP_SECRET = os.environ.get("WHATSAPP_APP_SECRET", "")  # proves that reports come from Meta
+WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
+WHATSAPP_LANGUAGE = os.environ.get("WHATSAPP_LANGUAGE", "en")
+WHATSAPP_API = os.environ.get("WHATSAPP_API", "https://graph.facebook.com/v24.0")

@@ -1,0 +1,8 @@
+{% extends "ops/base.html" %}
+{% block title %}Texts for approval{% endblock %}
+{% block content %}
+<p><a href="{% url 'messages' %}">← Messages</a></p>
+<h1>Texts for approval</h1>
+<p>WhatsApp must approve each text before it can be sent. In WhatsApp Manager, create one template for each, with exactly this name and text, category <strong>Utility</strong> and language code <strong>{{ language }}</strong>.</p>
+{% for name, body, example, sample in templates %}<div class="card"><h3 class="code">{{ name }}</h3><p>{{ body }}</p><p><small>Sample values: {% for s in sample %}{{ forloop.counter }} = {{ s }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></p></div>{% endfor %}
+{% endblock %}

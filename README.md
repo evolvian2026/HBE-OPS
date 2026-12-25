@@ -4,9 +4,8 @@ Operations platform for training projects at universities and colleges.
 
 **Built so far:** logins and roles; checked import of projects, trainers, students and timetables;
 timetable editing; activity log; class check-in and check-out; alerts; breaches and disputes; viva marks;
-exam and practice content with review; dashboard and monthly trainer records.
-
-**Next:** WhatsApp alerts.
+exam and practice content with review; dashboard and monthly trainer records;
+WhatsApp messages (test mode until an account is connected).
 
 ## Try it on a computer
 
@@ -105,6 +104,38 @@ stored separately, so correcting a record corrects its report.
 - A trainer's month is final when it has ended and none of its breaches is undecided.
 - Trainers see their own record only.
 
+## WhatsApp messages
+
+`ops/notices.py` decides who is told what and when. `ops/whatsapp.py` sends it and has the exact texts.
+
+| Message | To | When |
+|---|---|---|
+| Confirm tomorrow's classes | Trainer | 10:00 the day before, one message for all classes |
+| Classes not confirmed | Central team | 18:00 the day before, one message for all classes |
+| Can't come, or not arrived | Central team | At once |
+| Class not started | Trainer, central team, admin | 5 minutes after the start time |
+| Not checked out | Trainer | 5 minutes after the end time |
+| Breach recorded or decided, work returned | Trainer or author | At once, but only from 8:00 to 20:00 |
+| Content due tomorrow, viva marks due today | Author, examiner | 10:00, 17:00 |
+
+- People get messages only after agreeing in the app, for the number they saw. They can stop in the app
+  or by replying STOP. A changed phone number needs a new agreement.
+- Messages never contain class codes, marks or student details.
+- A message is dropped if the problem is solved first or it is too late to be useful.
+- Failed messages are retried for about 15 minutes. Problems show on the operations home page.
+
+To go live, in Meta's WhatsApp Manager:
+
+1. Create each text on the Messages > Texts for approval page as a Utility template, with the same name
+   and language, and wait for approval.
+2. Set `WHATSAPP_TOKEN` (a permanent system user token), `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET` and
+   `WHATSAPP_VERIFY_TOKEN` (any long random value) on the server. Never commit them.
+3. Set the webhook address to `https://<your address>/whatsapp/reports/` with that verify token, and
+   subscribe it to `messages`.
+
+`WHATSAPP_API` holds the API version, which Meta retires after about two years. `WHATSAPP_LANGUAGE` must
+match the approved templates.
+
 ## Live server
 
 Set these environment variables, run `migrate` and `collectstatic`, create the first admin with
@@ -119,7 +150,7 @@ Set these environment variables, run `migrate` and `collectstatic`, create the f
 | `SUPPORT_PHONE` | central team number shown to trainers |
 | `DEDUCTIONS_ACTIVE` | `1` once deductions really apply to pay; leave unset during the pilot |
 
-Run the class checks every minute, for example with cron:
+Run the class checks every minute, for example with cron. No alerts or messages go out without it:
 
 ```
 * * * * * cd /path/to/app && .venv/bin/python manage.py check_classes

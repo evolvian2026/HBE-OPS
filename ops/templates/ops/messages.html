@@ -1,0 +1,21 @@
+{% extends "ops/base.html" %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<h1>WhatsApp messages</h1>
+{% if not live %}<p class="notice warning">Test mode: messages are recorded here but not sent to anyone.</p>{% endif %}
+{% if user.is_platform_admin %}<p><a href="{% url 'message_templates' %}">Texts for approval</a></p>{% endif %}
+<form class="filters"><select name="show" aria-label="Show">{% for value, label in choices %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Show</button></form>
+{% if show == "people" %}
+<p>Each person must agree in the app: they log in and tap “Get class messages on WhatsApp”.</p>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Phone</th></tr></thead><tbody>
+{% for p in page %}<tr><td>{{ p }}</td><td>{{ p.get_role_display }}</td><td>{{ p.phone|default:"No phone number" }}</td></tr>
+{% empty %}<tr><td colspan="3">Everyone gets messages.</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="scroll"><table><thead><tr><th>Created</th><th>To</th><th>Message</th><th>Status</th></tr></thead><tbody>
+{% for m in page %}<tr><td class="nowrap">{{ m.created_at|date:"j M, H:i" }}</td><td>{{ m.user }}<br><small>{{ m.phone }}</small></td><td>{{ m.text }}</td><td><span class="tag{% if m.status == 'delivered' or m.status == 'read' %} good{% elif m.status == 'failed' %} bad{% endif %}">{{ m.get_status_display }}</span>{% if m.problem %}<br><small>{{ m.problem }}</small>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4">No messages here.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% include "ops/_pager.html" %}
+{% endblock %}

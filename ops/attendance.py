@@ -12,6 +12,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from . import notices
 from .errors import Refused
 from .models import Alert, Breach, CheckAttempt, ClassSession, User
 
@@ -157,6 +158,9 @@ def raise_alert(session, kind, reopen=False):
         alert.closed_at, alert.closed_by, alert.outcome = None, None, ""
         alert.created_at = timezone.now()
         alert.save()
+        notices.on_alert(alert)
+    if created:
+        notices.on_alert(alert)
     return created
 
 
@@ -189,7 +193,7 @@ def run_checks():
     """Raise alerts and breaches that are due. Returns (alerts, breaches) created."""
     now = timezone.now()
     alerts = breaches = 0
-    active = ClassSession.objects.filter(status=Scheduled).select_related("trainer", "batch__project")
+    active = ClassSession.objects.filter(status=Scheduled).select_related("trainer", "batch__project__college")
 
     waiting = active.filter(
         started_at=None, starts_at__lte=now + timedelta(hours=30), ends_at__gt=now
@@ -272,6 +276,7 @@ def evaluate(session):
         breach.save()
         reassess_month(breach.trainer_id, breach.class_starts_at)
         breach.refresh_from_db()
+        notices.on_breach(breach)
     return breach
 
 
@@ -341,6 +346,7 @@ def _cancel(breach, user, cause, note):
     breach.decided_by, breach.decided_at = user, timezone.now()
     breach.deduction_days = Decimal(0)
     breach.save()
+    notices.on_decision(breach)
     reassess_month(breach.trainer_id, breach.class_starts_at)
 
 
@@ -358,6 +364,7 @@ def decide(pk, user, uphold, cause="", note=""):
         breach.status, breach.decision_note = Breach.Status.UPHELD, note
         breach.decided_by, breach.decided_at = user, timezone.now()
         breach.save()
+        notices.on_decision(breach)
     else:
         _cancel(breach, user, cause, note)
     return breach
@@ -388,11 +395,14 @@ def after_edit(session, old):
         warned = old.declined_at and old.declined_at <= confirm_deadline(old)
         if fair_notice and not warned:
             _lock_trainer(old.trainer_id)
-            Breach.objects.get_or_create(
+            breach, created = Breach.objects.get_or_create(
                 session=session, trainer_id=old.trainer_id,
                 defaults={"class_starts_at": old.starts_at, "no_show": True},
             )
             reassess_month(old.trainer_id, old.starts_at)
+            if created:
+                breach.refresh_from_db()
+                notices.on_breach(breach)
     if replaced or old.starts_at != session.starts_at or old.status != session.status:
         clear_progress(session)
         session.save()

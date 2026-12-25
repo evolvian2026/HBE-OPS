@@ -59,6 +59,7 @@ def add_activity():
     viva.lock(item.pk, central, "Sample data")
     content.claim(Paper.objects.get(kind="exam").pk, User.objects.get(email="reviewer1@example.com"))
     practice = Paper.objects.get(kind="practice")
+    call_command("check_classes", stdout=open(os.devnull, "w"))
     content.save_question(practice.pk, trainer, 1, "What is 25% of 80?", ["15", "20", "40"], "B", "")
     content.save_question(practice.pk, trainer, 2, "Express 1/5 as a percentage.", ["20%", "5%"], "", "")
 

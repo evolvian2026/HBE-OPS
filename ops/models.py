@@ -30,6 +30,8 @@ class User(AbstractUser):
     phone = models.CharField(max_length=16, blank=True)
     trainer_code = models.CharField(max_length=30, unique=True, null=True, blank=True)
     subjects = models.CharField(max_length=250, blank=True)
+    # The number this person agreed to get messages on. A new phone number needs a new yes.
+    whatsapp_number = models.CharField(max_length=16, blank=True)
     failed_logins = models.PositiveIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
 
@@ -608,3 +610,41 @@ class Question(QuestionPlan):
     @property
     def lettered_options(self):
         return list(zip("ABCDE", self.options))
+
+
+class Message(models.Model):
+    """One WhatsApp message to one person. Also the record of messages not sent, and why."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Waiting to be sent"
+        SENDING = "sending", "Being sent"
+        TEST = "test", "Test only, not sent"
+        SENT = "sent", "Sent"
+        DELIVERED = "delivered", "Delivered"
+        READ = "read", "Read"
+        SKIPPED = "skipped", "Not sent"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="whatsapp_messages")
+    phone = models.CharField(max_length=16, blank=True)
+    template = models.CharField(max_length=40)
+    params = models.JSONField(default=list)
+    # Names the event, so that the same event never sends two messages to one person.
+    key = models.CharField(max_length=120)
+    alert = models.ForeignKey(Alert, null=True, on_delete=models.CASCADE, related_name="messages")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.QUEUED)
+    problem = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    send_after = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveIntegerField(default=0)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    provider_id = models.CharField(max_length=200, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["status", "send_after"])]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "key"], name="one_message_per_event")
+        ]

@@ -3,11 +3,12 @@ from datetime import datetime, time, timedelta
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from ops import attendance, content, importer, samples
 from ops.models import (
-    Batch, Blueprint, BlueprintRow, Breach, ClassSession, College, Criterion, ImportRun, Paper, Project,
+    Batch, Blueprint, BlueprintRow, Breach, ClassSession, College, Criterion, ImportRun, Message, Paper, Project,
     Rubric, Student, User, Viva,
 )
 
@@ -44,6 +45,9 @@ class Command(BaseCommand):
         trainer.save()
         demo = self.add_live_class()
         self.add_history()
+        Message.objects.all().delete()  # nobody should be told about made-up history
+        User.objects.filter(email="central@example.com").update(phone="+919000000198")
+        User.objects.exclude(phone="").update(whatsapp_number=F("phone"))
         logins = [email for email, _, _ in STAFF] + [trainer.email, demo.email]
         self.stdout.write(f"Logins: {', '.join(logins)}\nPassword: {PASSWORD}")
 

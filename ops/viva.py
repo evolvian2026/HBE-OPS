@@ -11,6 +11,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
+from . import notices
 from .errors import Refused
 from .models import MarkChange, Viva, VivaResult
 
@@ -185,6 +186,7 @@ def return_to_trainer(viva_pk, note):
     viva.status, viva.return_note = Viva.Status.OPEN, note
     viva.times_returned += 1
     viva.save()
+    notices.on_returned(viva.trainer, f"viva marks for {viva.title}", viva)
 
 
 def why_not_lock(results):

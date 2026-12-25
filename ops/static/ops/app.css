@@ -93,3 +93,4 @@ summary { cursor: pointer; }
 .columns li { flex: 1; min-width: 0; text-align: center; font-size: .85rem; }
 .plot { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 9.5rem; border-bottom: 1px solid var(--line); margin-bottom: .35rem; }
 .plot i { width: 24px; border-radius: 4px 4px 0 0; background: var(--brand); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.who { color: inherit; }

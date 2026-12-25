@@ -1,12 +1,16 @@
 from django.core.management.base import BaseCommand
 
-from ops import attendance
+from ops import attendance, notices, whatsapp
 
 
 class Command(BaseCommand):
-    help = "Raise alerts and breaches that are due. Run this every minute."
+    help = "Raise alerts and breaches that are due and send WhatsApp messages. Run this every minute."
 
     def handle(self, **options):
-        alerts, breaches = attendance.run_checks()
-        if alerts or breaches:
-            self.stdout.write(f"{alerts} alerts, {breaches} breaches")
+        try:
+            alerts, breaches = attendance.run_checks()
+            notices.queue_reminders()
+        finally:
+            sent = whatsapp.send_due()  # a fault above must not hold back what is already queued
+        if alerts or breaches or sent:
+            self.stdout.write(f"{alerts} alerts, {breaches} breaches, {sent} messages")

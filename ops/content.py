@@ -11,7 +11,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
-from . import importer
+from . import importer, notices
 from .errors import Refused
 from .importer import Column, FileProblem
 from .models import ClassSession, Paper, Question, User
@@ -274,6 +274,7 @@ def send_back(pk, user, note):
     paper.return_note = note or f"{marked} questions need changes."
     paper.times_returned += 1
     paper.save()
+    notices.on_returned(paper.author, f"{paper.get_kind_display().lower()} {paper.title}", paper)
 
 
 @transaction.atomic
@@ -297,6 +298,7 @@ def reopen(pk, note):
     paper.approved_at = paper.released_at = None
     paper.times_returned += 1
     paper.save()
+    notices.on_returned(paper.author, f"{paper.get_kind_display().lower()} {paper.title}", paper)
     paper.questions.update(review_state=Review.NONE)
 
 

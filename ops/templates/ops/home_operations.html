@@ -2,6 +2,7 @@
 {% block head %}<meta http-equiv="refresh" content="60">{% endblock %}
 {% block content %}
 <h1>Today, {{ today|date:"j F Y" }}</h1>
+{% include "ops/_whatsapp.html" %}
 {% if alerts %}
 <h2>Alerts ({{ alerts|length }})</h2>
 <ul class="todo">{% for a in alerts %}<li{% if a.escalated %} class="urgent"{% endif %}><a href="{% url 'session_detail' a.session_id %}">{{ a.get_kind_display }}: {{ a.trainer }}</a>{% if a.escalated %} <span class="tag bad">Escalated to admin</span>{% endif %}<small>{{ a.session.subject }}, {{ a.session.batch.project.college }}, {{ a.session.batch }}, {{ a.class_starts_at|date:"j M H:i" }}{% if a.trainer.phone %} · {{ a.trainer.phone }}{% endif %}</small></li>{% endfor %}</ul>

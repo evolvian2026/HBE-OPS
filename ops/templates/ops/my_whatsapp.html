@@ -1,0 +1,16 @@
+{% extends "ops/base.html" %}
+{% block title %}WhatsApp messages{% endblock %}
+{% block content %}
+<h1>WhatsApp messages</h1>
+{% if not user.phone %}<p class="empty">There is no phone number for you. {% if user.is_platform_admin %}Another admin{% else %}The central team{% endif %} must add it first.</p>
+{% elif user.whatsapp_number == user.phone %}
+<p>You get messages about classes and your work on <strong>{{ user.phone }}</strong>.</p>
+<form method="post">{% csrf_token %}<button name="agree" value="no" class="secondary">Stop WhatsApp messages</button></form>
+<p><small>You can also reply STOP to any message.</small></p>
+{% else %}
+<form method="post" class="panel">{% csrf_token %}<input type="hidden" name="number" value="{{ user.phone }}">
+<p>We will send reminders and alerts about classes and your work to <strong>{{ user.phone }}</strong>. No advertising. You can stop at any time.</p>
+<button name="agree" value="yes">Yes, send me messages</button></form>
+<p><small>Wrong number? Ask the central team to correct it first.</small></p>
+{% endif %}
+{% endblock %}
