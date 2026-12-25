@@ -1,0 +1,15 @@
+{% extends "ops/base.html" %}
+{% block title %}Changes to locked marks{% endblock %}
+{% block content %}
+<p><a href="{% url 'vivas' %}">← Vivas</a></p>
+<h1>Changes to locked marks</h1>
+{% for c in page %}<div class="card"><h3>{{ c.result.student.name }}, {{ c.result.student.roll_no }} <span class="tag{% if c.status == 'approved' %} good{% elif c.status == 'rejected' %} bad{% endif %}">{{ c.get_status_display }}</span></h3>
+<p><a href="{% url 'viva_detail' c.result.viva_id %}">{{ c.result.viva }}</a></p>
+<p>Total: {{ c.old.total|default:"Absent" }} → <strong>{{ c.new.total|default:"Absent" }}</strong>{% for name, old, new in c.differences %}<br><small>{{ name }}: {{ old }} → {{ new }}</small>{% endfor %}</p>
+<p>Reason: {{ c.reason }}<br><small>{{ c.requested_by }}, {{ c.requested_at|date:"j M Y H:i" }}</small></p>
+{% if c.status != "pending" %}<p><small>Decided by {{ c.decided_by }}, {{ c.decided_at|date:"j M Y H:i" }}. {{ c.decision_note }}</small></p>
+{% elif c.requested_by == user %}<p><small>Someone else must decide your request.</small></p>
+{% else %}<form method="post" action="{% url 'mark_change_decide' c.pk %}" class="filters">{% csrf_token %}<input name="note" maxlength="300" placeholder="Note (needed to reject)" aria-label="Note"><button name="action" value="approve">Approve</button><button name="action" value="reject" class="secondary">Reject</button></form>{% endif %}</div>
+{% empty %}<p class="empty">No changes have been requested.</p>{% endfor %}
+{% include "ops/_pager.html" %}
+{% endblock %}

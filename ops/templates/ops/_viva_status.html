@@ -1,0 +1,1 @@
+<span class="tag{% if v.status == 'locked' %} good{% endif %}">{{ v.get_status_display }}</span>{% if v.overdue %} <span class="tag bad">Overdue</span>{% elif v.submitted_late %} <span class="tag bad">Submitted late</span>{% endif %}{% if v.status == "open" and v.return_note %} <span class="tag">Returned</span>{% endif %}

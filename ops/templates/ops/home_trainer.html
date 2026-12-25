@@ -3,6 +3,9 @@
 {% block content %}
 <h1>My classes</h1>
 {% if breach_count %}<p class="notice warning"><a href="{% url 'my_breaches' %}">You have {{ breach_count }} new breach{{ breach_count|pluralize:"es" }}. Check and reply within 48 hours.</a></p>{% endif %}
+{% if vivas %}<h2>Vivas</h2>
+{% for v in vivas %}<div class="card"><p class="time">{{ v.date|date:"l, j F" }}{% if v.overdue %} <span class="tag bad">Marks overdue</span>{% elif v.return_note %} <span class="tag bad">Returned to you</span>{% endif %}</p><h3>{{ v.title }}</h3><p>{{ v.batch.project.college }}, {{ v.batch.name }}</p><a href="{% url 'my_viva' v.pk %}">{% if v.date <= today %}Enter marks{% else %}Details{% endif %}</a></div>{% endfor %}
+<h2>Classes</h2>{% endif %}
 {% regroup sessions by starts_at|date:"Y-m-d" as days %}
 {% for day in days %}
 <h2>{{ day.list.0.starts_at|date:"l, j F" }}{% if day.list.0.starts_at|date:"Y-m-d" == today|date:"Y-m-d" %} <span class="tag">Today</span>{% endif %}</h2>

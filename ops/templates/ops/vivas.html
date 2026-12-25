@@ -1,0 +1,13 @@
+{% extends "ops/base.html" %}
+{% block title %}Vivas{% endblock %}
+{% block content %}
+<h1>Vivas</h1>
+<p class="actions"><a href="{% url 'viva_new' %}">New viva</a> <a href="{% url 'rubrics' %}">Rubrics</a> <a href="{% url 'mark_changes' %}">Changes to locked marks</a></p>
+<form class="filters"><select name="status" aria-label="Status"><option value="">All</option>{% for value, label in choices %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Show</button></form>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Viva</th><th>Examiner</th><th>Marked</th><th>Status</th></tr></thead><tbody>
+{% for v in page %}<tr><td class="nowrap">{{ v.date|date:"j M Y" }}</td><td><a href="{% url 'viva_detail' v.pk %}">{{ v.title }}</a><br><small>{{ v.batch.project.college }}, {{ v.batch }}</small></td><td>{{ v.trainer }}</td><td>{{ v.done }} of {{ v.total_students }}</td>
+<td>{% include "ops/_viva_status.html" %}</td></tr>
+{% empty %}<tr><td colspan="5">No vivas here.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "ops/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "ops/base.html" %}
+{% block title %}Rubrics{% endblock %}
+{% block content %}
+<p><a href="{% url 'vivas' %}">← Vivas</a></p>
+<h1>Rubrics</h1>
+<p><a href="{% url 'rubric_new' %}">New rubric</a></p>
+{% for r in rubrics %}<div class="card"><h3>{{ r.name }} ({{ r.total }} marks)</h3><p>{% for c in r.criteria.all %}{{ c.name }} {{ c.max_marks }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% if r.used %}<small>Used by {{ r.used }} viva{{ r.used|pluralize }}, so it can no longer change.</small>{% else %}<a href="{% url 'rubric_edit' r.pk %}">Edit</a>{% endif %}</div>
+{% empty %}<p class="empty">No rubrics yet.</p>{% endfor %}
+{% endblock %}

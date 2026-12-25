@@ -1,0 +1,11 @@
+{% extends "ops/base.html" %}
+{% block title %}Request a change{% endblock %}
+{% block content %}
+<h1>Request a change: {{ r.student.name }}</h1>
+<p>{{ r.student.roll_no }}, {{ r.viva }}. Current result: <strong>{% if r.status == "marked" %}{{ r.total }}{% else %}Absent{% endif %}</strong></p>
+<form method="post" class="panel">{% csrf_token %}
+{% for c, value in fields %}<div class="field"><label for="c{{ c.pk }}">{{ c.name }} (out of {{ c.max_marks }})</label><input id="c{{ c.pk }}" name="c{{ c.pk }}" inputmode="decimal" value="{{ value }}"></div>{% endfor %}
+<p><label><input type="checkbox" name="absent" value="1"{% if absent %} checked{% endif %}> Student was absent</label></p>
+<div class="field"><label for="reason">Reason</label><input id="reason" name="reason" maxlength="500" required value="{{ reason }}"></div>
+<button>Send for approval</button></form>
+{% endblock %}

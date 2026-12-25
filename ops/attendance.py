@@ -12,6 +12,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from .errors import Refused
 from .models import Alert, Breach, CheckAttempt, ClassSession, User
 
 CONFIRM_BY = time(18, 0)  # on the day before the class
@@ -30,10 +31,6 @@ LOOK_BACK = timedelta(days=7)
 Action, Result = CheckAttempt.Action, CheckAttempt.Result
 Kind = Alert.Kind
 Scheduled = ClassSession.Status.SCHEDULED
-
-
-class Refused(Exception):
-    """The trainer's action was not accepted; the message says why."""
 
 
 # --- Trainer actions ---------------------------------------------------------

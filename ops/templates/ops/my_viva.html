@@ -1,0 +1,32 @@
+{% extends "ops/base.html" %}{% load static %}
+{% block title %}{{ v.title }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'home' %}">← My classes</a></p>
+<h1>{{ v.title }}</h1>
+<p>{{ v.batch.project.college }}, {{ v.batch.name }}, {{ v.date|date:"j F Y" }}</p>
+{% if can_enter %}
+{% if v.return_note %}<p class="notice error">Returned by the central team: {{ v.return_note }}</p>{% endif %}
+<p id="sync" class="notice" role="status">Loading…</p>
+<form id="entry" class="panel" hidden novalidate>
+  {% csrf_token %}
+  <h2 id="who"></h2>
+  <p id="note" class="notice error" hidden></p>
+  <div id="fields"></div>
+  <p>Total: <strong id="total"></strong></p>
+  <p><label><input type="checkbox" id="absent"> Student is absent</label></p>
+  <div class="field"><label for="remarks">Remarks (optional)</label><input id="remarks" maxlength="300"></div>
+  <div class="filters"><button>Save and go to next</button><button type="button" id="close" class="secondary">Close</button></div>
+</form>
+<div class="field"><label for="find">Find a student</label><input type="search" id="find" placeholder="Roll number or name"></div>
+<ul id="students" class="picker"></ul>
+<form method="post" class="panel">{% csrf_token %}<h2>Submit all marks</h2><p id="left"></p><button id="submit" disabled>Submit marks</button></form>
+<p><small>If a student is missing or a name is wrong, contact the central team{% if support_phone %} on {{ support_phone }}{% endif %}.</small></p>
+{{ data|json_script:"viva-data" }}
+<script src="{% static 'ops/marks.js' %}" defer></script>
+<noscript><p class="notice error">Turn on JavaScript to enter marks.</p></noscript>
+{% elif v.status == "open" %}<p class="empty">You can enter marks from {{ v.date|date:"j F Y" }}.</p>
+{% else %}
+<p>{% include "ops/_viva_status.html" %}</p>
+{% if v.status == "locked" %}{% include "ops/_marks_table.html" with can_change=True %}{% else %}{% include "ops/_marks_table.html" %}{% endif %}
+{% endif %}
+{% endblock %}

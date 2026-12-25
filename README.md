@@ -3,9 +3,9 @@
 Operations platform for training projects at universities and colleges.
 
 **Built so far:** logins and roles; checked import of projects, trainers, students and timetables;
-timetable editing; activity log; class check-in and check-out; alerts; breaches and disputes.
+timetable editing; activity log; class check-in and check-out; alerts; breaches and disputes; viva marks.
 
-**Next:** viva marks, content review, dashboard, WhatsApp alerts.
+**Next:** content review, dashboard, WhatsApp alerts.
 
 ## Try it on a computer
 
@@ -57,6 +57,22 @@ The limits are constants at the top of `ops/attendance.py`.
 - Saying "can't come" by 18:00 the day before is not a breach. Later than that, it is.
 
 Class representatives get their codes from a private link (Projects > project > Class code link).
+
+## Viva marks rules
+
+The limits are constants at the top of `ops/viva.py`.
+
+- The central team creates a rubric and a viva; the trainer picks students from the batch list.
+- Marks are whole or half numbers within each criterion's maximum. The app adds the total.
+- The marks page must be opened with internet. After that, marks are kept on the phone and sent
+  when the connection returns.
+- Marks can be submitted only when every student is marked or absent. They are due on the day of the viva.
+- Flagged for checking: full marks, zero, and totals more than 2 standard deviations from the average
+  (with at least 8 marked). A random 10% of the rest is checked too.
+- Flagged for the whole viva: half or more students with the same total, or more than 30% absent.
+  Locking then needs an explanation.
+- Locked marks change only through a request that a second person approves. The original is kept.
+- Printing and Excel download work only for locked marks.
 
 ## Live server
 

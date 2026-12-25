@@ -6,7 +6,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from ops import importer, samples
-from ops.models import Batch, ClassSession, College, ImportRun, Project, User
+from ops.models import (
+    Batch, ClassSession, College, Criterion, ImportRun, Project, Rubric, Student, User, Viva,
+)
 
 PASSWORD = "demo-pass-2027"
 STAFF = [
@@ -66,4 +68,13 @@ class Command(BaseCommand):
                 batch=batch, trainer=trainer, subject="Demo Class", venue="Room 1", starts_at=start,
                 ends_at=start + timedelta(hours=1), assigned_at=now - timedelta(days=2),
             )
+        for n in range(1, 13):
+            student = Student.objects.create(college=college, roll_no=f"DEMO{n:02}", name=f"Student {n} Demo")
+            student.batches.add(batch)
+        rubric = Rubric.objects.create(name="Sample project viva")
+        parts = [("Project understanding", 10), ("Implementation", 15), ("Presentation", 10),
+                 ("Answers to questions", 15)]
+        for n, (name, marks) in enumerate(parts):
+            Criterion.objects.create(rubric=rubric, name=name, max_marks=marks, position=n)
+        Viva.objects.create(batch=batch, title="Demo Viva", date=today, trainer=trainer, rubric=rubric)
         return trainer

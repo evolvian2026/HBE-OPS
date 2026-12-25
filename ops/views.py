@@ -1,4 +1,5 @@
 import copy
+import json
 import math
 from datetime import date, timedelta
 
@@ -8,8 +9,8 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
-from django.http import Http404, HttpResponse
+from django.db.models import Case, Count, Q, When
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,14 +19,16 @@ from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import attendance, importer, samples
-from .auth import admin_only, operations_only, trainer_only
+from . import attendance, importer, samples, viva as marks
+from .auth import admin_only, operations_only, roles_required, trainer_only
+from .errors import Refused
 from .forms import (
-    AttendanceForm, CollegeForm, DecisionForm, DisputeForm, ReasonForm, SessionForm, StaffForm,
-    StudentForm, UploadForm,
+    AttendanceForm, CollegeForm, DecisionForm, DisputeForm, ReasonForm, RubricForm, SessionForm,
+    StaffForm, StudentForm, UploadForm, VivaForm,
 )
 from .models import (
-    Alert, AuditLog, Batch, Breach, ClassSession, College, ImportRun, Project, Student, User, new_token,
+    Alert, AuditLog, Batch, Breach, ClassSession, College, ImportRun, MarkChange, Project, Rubric, Student,
+    User, Viva, VivaResult, new_token,
 )
 
 Scheduled = ClassSession.Status.SCHEDULED
@@ -54,6 +57,8 @@ def home(request):
             session.actions = attendance.open_actions(session)
         return render(request, "ops/home_trainer.html", {
             "sessions": upcoming, "today": today,
+            "vivas": user.vivas.filter(status=Viva.Status.OPEN, date__lte=today + timedelta(days=7))
+            .select_related("batch__project__college").order_by("date"),
             "breach_count": user.breaches.filter(status=Breach.Status.OPEN).count(),
         })
     if user.role == User.Role.REVIEWER:
@@ -80,6 +85,18 @@ def home(request):
     no_location = [c for c in College.objects.all() if not c.has_location]
     if no_location:
         todo.append(("Colleges with no campus location", ", ".join(map(str, no_location)), reverse("colleges")))
+    overdue = Viva.objects.filter(
+        status=Viva.Status.OPEN, first_submitted_at=None, date__lt=today
+    ).select_related("batch__project", "trainer")
+    if overdue:
+        names = "; ".join(f"{v}, {v.trainer}" for v in overdue)
+        todo.insert(0, ("Viva marks overdue", names, reverse("vivas") + "?status=open"))
+    to_check = Viva.objects.filter(status=Viva.Status.SUBMITTED).count()
+    if to_check:
+        todo.append(("Vivas waiting for checking", str(to_check), reverse("vivas") + "?status=submitted"))
+    asked = MarkChange.objects.filter(status=MarkChange.Status.PENDING).count()
+    if asked:
+        todo.append(("Requests to change locked marks", str(asked), reverse("mark_changes")))
     if waiting:
         todo.append(("Trainers who have never logged in", str(waiting), reverse("trainers") + "?waiting=1"))
     return render(request, "ops/home_operations.html", {
@@ -473,7 +490,7 @@ def breach_detail(request, pk):
                 )
                 log(request, f"Breach {breach.status}",
                     f"{breach.trainer}, {breach.session}: {breach.what}. {breach.consequence}. {data['note']}")
-        except attendance.Refused as exc:
+        except Refused as exc:
             messages.error(request, str(exc))
         else:
             messages.success(request, f"Breach {breach.status}.")
@@ -524,7 +541,7 @@ def my_class(request, pk):
             elif action == "decline":
                 form = ReasonForm(request.POST)
                 if not form.is_valid():
-                    raise attendance.Refused("Give a reason so the central team can arrange a substitute.")
+                    raise Refused("Give a reason so the central team can arrange a substitute.")
                 attendance.decline(pk, request.user, form.cleaned_data["reason"])
                 messages.warning(request, "The central team has been told that you can't come.")
             elif action in attendance.Action.values:
@@ -534,7 +551,7 @@ def my_class(request, pk):
                 messages.success(request, {
                     "arrive": "Arrival recorded.", "start": "Class started.", "finish": "Class finished.",
                 }[action])
-        except attendance.Refused as exc:
+        except Refused as exc:
             messages.error(request, str(exc))
         return redirect("my_class", pk=pk)
     return render(request, "ops/my_class.html", {
@@ -563,10 +580,286 @@ def my_dispute(request, pk):
         try:
             attendance.dispute(pk, request.user, form.cleaned_data["reason"])
             messages.success(request, "Your dispute was sent to the central team.")
-        except attendance.Refused as exc:
+        except Refused as exc:
             messages.error(request, str(exc))
         return redirect("my_breaches")
     at = timezone.localtime(breach.class_starts_at)
     return render(request, "ops/form.html", {
         "form": form, "title": "Dispute a breach", "subtitle": f"{breach.session}, {at:%d/%m/%Y %H:%M}: {breach.what}",
     })
+
+
+# --- Viva marks: central team ------------------------------------------------
+
+
+def all_vivas():
+    return Viva.objects.select_related("batch__project__college", "trainer", "rubric", "locked_by")
+
+
+def with_marks(results, criteria):
+    """Attach each result's marks in the order of the criteria, for tables."""
+    results = list(results)
+    for result in results:
+        result.marks = [result.scores.get(str(c.pk), "") for c in criteria]
+    return results
+
+
+@operations_only
+def vivas(request):
+    items = all_vivas().annotate(
+        total_students=Count("results"),
+        done=Count("results", filter=~Q(results__status=VivaResult.Status.PENDING)),
+    )
+    status = request.GET.get("status", "")
+    if status in Viva.Status.values:
+        items = items.filter(status=status)
+    return render(request, "ops/vivas.html", {
+        "page": page_of(request, items), "status": status, "choices": Viva.Status.choices,
+    })
+
+
+@operations_only
+def viva_edit(request, pk=None):
+    viva = get_object_or_404(all_vivas(), pk=pk) if pk else None
+    if viva and viva.status != Viva.Status.OPEN:
+        messages.error(request, "Submitted marks cannot be edited here. Return them to the trainer first.")
+        return redirect("viva_detail", pk=pk)
+    if not Rubric.objects.exists():
+        messages.info(request, "Create a rubric first.")
+        return redirect("rubric_new")
+    form = VivaForm(request.POST or None, instance=viva)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            viva = form.save()
+            marks.sync_students(viva)
+            log(request, "Viva edited" if pk else "Viva created", f"{viva}, {viva.date:%d/%m/%Y}, {viva.trainer}")
+        messages.success(request, "Viva saved.")
+        return redirect("viva_detail", pk=viva.pk)
+    return render(request, "ops/form.html", {
+        "form": form, "title": viva or "New viva", "subtitle": "Marks are due on the day of the viva.",
+    })
+
+
+@require_POST
+@operations_only
+def viva_delete(request, pk):
+    with transaction.atomic():
+        viva = get_object_or_404(Viva.objects.select_for_update(), pk=pk)
+        if viva.status != Viva.Status.OPEN or viva.results.exclude(status=VivaResult.Status.PENDING).exists():
+            messages.error(request, "This viva already has marks, so it cannot be deleted.")
+            return redirect("viva_detail", pk=pk)
+        log(request, "Viva deleted", str(viva))
+        viva.delete()
+    messages.success(request, "Viva deleted.")
+    return redirect("vivas")
+
+
+@operations_only
+def viva_detail(request, pk):
+    viva = get_object_or_404(all_vivas(), pk=pk)
+    if request.method == "POST":
+        action, note = request.POST.get("action"), request.POST.get("note", "").strip()[:300]
+        try:
+            if action in ("correct", "problem"):
+                result_pk = request.POST.get("result", "")
+                result = get_object_or_404(viva.results, pk=result_pk if result_pk.isdigit() else 0)
+                marks.record_check(pk, result.pk, request.user, action == "correct", note)
+                return redirect(f"{reverse('viva_detail', args=[pk])}#to-check")
+            if action == "return":
+                with transaction.atomic():
+                    marks.return_to_trainer(pk, note)
+                    log(request, "Viva marks returned", f"{viva}: {note}")
+                messages.success(request, "Returned to the trainer.")
+            elif action == "lock":
+                with transaction.atomic():
+                    marks.lock(pk, request.user, note)
+                    log(request, "Viva marks locked", f"{viva}. {note}")
+                messages.success(request, "Marks locked.")
+        except Refused as exc:
+            messages.error(request, str(exc))
+        return redirect("viva_detail", pk=pk)
+    marks.sync_students(viva)
+    criteria = list(viva.rubric.criteria.all())
+    results = with_marks(viva.results.select_related("student", "checked_by"), criteria)
+    return render(request, "ops/viva_detail.html", {
+        "v": viva, "criteria": criteria, "results": results,
+        "done": sum(r.status != VivaResult.Status.PENDING for r in results),
+        "to_check": [r for r in results if r.needs_check] if viva.status == Viva.Status.SUBMITTED else [],
+        "wait": marks.why_not_lock(results),
+    })
+
+
+@operations_only
+def viva_print(request, pk):
+    viva = get_object_or_404(all_vivas(), pk=pk, status=Viva.Status.LOCKED)
+    criteria = list(viva.rubric.criteria.all())
+    return render(request, "ops/viva_print.html", {
+        "v": viva, "criteria": criteria, "now": timezone.now(),
+        "results": with_marks(viva.results.select_related("student"), criteria),
+    })
+
+
+@operations_only
+def viva_excel(request, pk):
+    viva = get_object_or_404(all_vivas(), pk=pk, status=Viva.Status.LOCKED)
+    log(request, "Viva marks downloaded", str(viva))
+    return HttpResponse(
+        marks.build_excel(viva),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="viva-marks-{viva.pk}.xlsx"'},
+    )
+
+
+@operations_only
+def rubrics(request):
+    items = Rubric.objects.prefetch_related("criteria").annotate(used=Count("vivas"))
+    return render(request, "ops/rubrics.html", {"rubrics": items})
+
+
+@operations_only
+def rubric_edit(request, pk=None):
+    rubric = get_object_or_404(Rubric, pk=pk) if pk else None
+    if rubric and rubric.vivas.exists():
+        messages.error(request, "This rubric is used by a viva, so it cannot change. Create a new one.")
+        return redirect("rubrics")
+    form = RubricForm(request.POST or None, instance=rubric)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            form.save()
+            log(request, "Rubric saved", form.instance.name)
+        messages.success(request, "Rubric saved.")
+        return redirect("rubrics")
+    return render(request, "ops/form.html", {"form": form, "title": rubric or "New rubric", "subtitle": ""})
+
+
+# --- Viva marks: changes after locking ---------------------------------------
+
+
+@roles_required(User.Role.ADMIN, User.Role.CENTRAL, User.Role.TRAINER)
+def mark_change_new(request, pk):
+    allowed = VivaResult.objects.filter(viva__status=Viva.Status.LOCKED)
+    if not request.user.is_operations:
+        allowed = allowed.filter(viva__trainer=request.user)
+    result = get_object_or_404(allowed.select_related("student", "viva__batch__project", "viva__rubric"), pk=pk)
+    criteria = list(result.viva.rubric.criteria.all())
+    back = redirect("viva_detail" if request.user.is_operations else "my_viva", pk=result.viva_id)
+    entered = {str(c.pk): request.POST.get(f"c{c.pk}", "") for c in criteria}
+    absent, reason = request.POST.get("absent") == "1", request.POST.get("reason", "").strip()[:500]
+    if request.method == "POST":
+        try:
+            if not reason:
+                raise Refused("Give a reason for the change.")
+            with transaction.atomic():
+                marks.request_change(pk, request.user, absent, entered, reason)
+                log(request, "Mark change requested", f"{result.viva}, {result.student}: {reason}")
+        except Refused as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Sent for approval. The marks stay as they are until then.")
+            return back
+    else:
+        entered, absent = result.scores, result.status == VivaResult.Status.ABSENT
+    return render(request, "ops/mark_change_new.html", {
+        "r": result, "reason": reason, "absent": absent,
+        "fields": [(c, entered.get(str(c.pk), "")) for c in criteria],
+    })
+
+
+@operations_only
+def mark_changes(request):
+    items = MarkChange.objects.select_related(
+        "result__student", "result__viva__batch__project", "requested_by", "decided_by"
+    )
+    items = items.order_by(Case(When(status="pending", then=0), default=1), "-requested_at")
+    page = page_of(request, items, 25)
+    for change in page:
+        names = {str(c.pk): c.name for c in change.result.viva.rubric.criteria.all()}
+        change.differences = [
+            (name, change.old["scores"].get(key, "–"), change.new["scores"].get(key, "–"))
+            for key, name in names.items()
+            if change.old["scores"].get(key) != change.new["scores"].get(key)
+        ]
+    return render(request, "ops/mark_changes.html", {"page": page})
+
+
+@require_POST
+@operations_only
+def mark_change_decide(request, pk):
+    get_object_or_404(MarkChange, pk=pk)
+    approve = request.POST.get("action") == "approve"
+    try:
+        with transaction.atomic():
+            change = marks.decide_change(pk, request.user, approve, request.POST.get("note", "").strip()[:300])
+            result = change.result
+            log(request, f"Mark change {change.status}",
+                f"{result.viva}, {result.student}: total {change.old['total'] or 'absent'} → "
+                f"{change.new['total'] or 'absent'}. {change.reason}")
+        messages.success(request, f"Change {change.status}.")
+    except Refused as exc:
+        messages.error(request, str(exc))
+    return redirect("mark_changes")
+
+
+# --- Viva marks: trainer -----------------------------------------------------
+
+
+def result_data(result):
+    return {
+        "id": result.pk, "status": result.status, "scores": result.scores, "remarks": result.remarks,
+        "version": result.version, "total": None if result.total is None else f"{result.total:f}",
+    }
+
+
+@never_cache
+@trainer_only
+def my_viva(request, pk):
+    viva = get_object_or_404(all_vivas(), pk=pk, trainer=request.user)
+    if request.method == "POST":
+        try:
+            with transaction.atomic():
+                marks.submit(pk, request.user)
+                log(request, "Viva marks submitted", str(viva))
+            messages.success(request, "Marks submitted. The central team will check them.")
+        except Refused as exc:
+            messages.error(request, str(exc))
+        return redirect("my_viva", pk=pk)
+    marks.sync_students(viva)
+    criteria = list(viva.rubric.criteria.all())
+    results = viva.results.select_related("student")
+    context = {"v": viva, "criteria": criteria, "can_enter": False}
+    if viva.status == Viva.Status.OPEN and timezone.localdate() >= viva.date:
+        context["can_enter"] = True
+        context["data"] = {
+            "key": f"viva-{request.user.pk}-{viva.pk}",
+            "url": reverse("my_viva_save", args=[pk]),
+            "criteria": [{"id": str(c.pk), "name": c.name, "max": c.max_marks} for c in criteria],
+            "students": [
+                result_data(r) | {
+                    "roll": r.student.roll_no, "name": r.student.name,
+                    "problem": r.check_note if r.check_state == VivaResult.Check.PROBLEM else "",
+                }
+                for r in results
+            ],
+        }
+    else:
+        context["results"] = with_marks(results, criteria)
+    return render(request, "ops/my_viva.html", context)
+
+
+@require_POST
+@trainer_only
+def my_viva_save(request, pk):
+    get_object_or_404(Viva, pk=pk, trainer=request.user)
+    try:
+        body = json.loads(request.body)
+        result = marks.save_result(
+            pk, request.user, int(body["id"]), int(body["version"]), body.get("absent") is True,
+            body.get("scores"), str(body.get("remarks", "")).strip()[:300],
+        )
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return JsonResponse({"error": "The marks could not be read."}, status=400)
+    except Refused as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    except marks.Conflict as exc:
+        return JsonResponse({"saved": result_data(exc.result)}, status=409)
+    return JsonResponse({"saved": result_data(result)})

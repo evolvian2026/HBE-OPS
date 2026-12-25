@@ -1,0 +1,29 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ v.title }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'vivas' %}">← Vivas</a></p>
+<h1>{{ v.title }}</h1>
+<p>{% include "ops/_viva_status.html" %}</p>
+<p>{{ v.batch.project.college }}, {{ v.batch }}<br>{{ v.date|date:"l j F Y" }}<br>Examiner: {{ v.trainer }} {{ v.trainer.phone }}<br>{{ done }} of {{ results|length }} students done</p>
+{% if v.status == "open" %}
+<div class="actions"><a href="{% url 'viva_edit' v.pk %}">Edit</a>{% if not done %}<form method="post" action="{% url 'viva_delete' v.pk %}">{% csrf_token %}<button class="link">Delete</button></form>{% endif %}</div>
+{% if v.return_note %}<p class="notice">Returned to the trainer: {{ v.return_note }}</p>{% endif %}
+{% elif v.status == "submitted" %}
+{% for w in v.warnings %}<p class="notice warning">Unusual pattern: {{ w }}.</p>{% endfor %}
+<h2 id="to-check">Check these students ({{ to_check|length }})</h2>
+<p>Every unusual result and a random 10% of the rest. Confirm the marks with the student or the trainer.</p>
+{% for r in to_check %}<div class="card"><h3>{{ r.student.name }}, {{ r.student.roll_no }}{% if r.check_state %} <span class="tag {% if r.check_state == 'correct' %}good{% else %}bad{% endif %}">{{ r.get_check_state_display }}</span>{% endif %}</h3>
+<p>{% if r.status == "marked" %}<strong>{{ r.total }} of {{ v.rubric.total }}</strong> ({{ r.marks|join:" + " }}){% else %}<strong>Absent</strong>{% endif %}{% if r.student.phone %} · {{ r.student.phone }}{% endif %}</p>
+<p><small>{% if r.flags %}{{ r.flags|join:", " }}{% else %}Random check{% endif %}{% if r.remarks %} · Trainer's remark: {{ r.remarks }}{% endif %}{% if r.check_note %} · Note: {{ r.check_note }}{% endif %}</small></p>
+<form method="post" class="filters">{% csrf_token %}<input type="hidden" name="result" value="{{ r.pk }}"><input name="note" maxlength="300" placeholder="Note (needed for a problem)" aria-label="Note"><button name="action" value="correct">Correct</button><button name="action" value="problem" class="secondary">Problem</button></form></div>{% endfor %}
+<h2>Finish</h2>
+<form method="post" class="panel">{% csrf_token %}{% if wait %}<p>{{ wait }}</p>{% endif %}
+<div class="field"><label for="note">Note</label><input id="note" name="note" maxlength="300"><small>Needed when returning marks{% if v.warnings %}, or to explain the unusual pattern when locking{% endif %}.</small></div>
+<div class="filters">{% if not wait %}<button name="action" value="lock">Lock marks</button>{% endif %}<button name="action" value="return" class="secondary">Return to trainer</button></div></form>
+{% else %}
+<p>Locked {{ v.locked_at|date:"j F Y, H:i" }} by {{ v.locked_by }}. {{ v.lock_note }}</p>
+<p class="actions"><a href="{% url 'viva_print' v.pk %}">Print</a> <a href="{% url 'viva_excel' v.pk %}">Download Excel</a></p>
+{% endif %}
+<h2>All students</h2>
+{% if v.status == "locked" %}{% include "ops/_marks_table.html" with can_change=True %}{% else %}{% include "ops/_marks_table.html" %}{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ v.title }} marks{% endblock %}
+{% block content %}
+<p class="screen-only">Use your browser's Print command. <a href="{% url 'viva_detail' v.pk %}">← Back</a></p>
+<h1>{{ v.title }}: viva marks</h1>
+<p>{{ v.batch.project.college }}<br>{{ v.batch.project.name }}, {{ v.batch }}<br>Date: {{ v.date|date:"j F Y" }}<br>Examiner: {{ v.trainer }}</p>
+{% include "ops/_marks_table.html" %}
+<p><small>Checked and locked by {{ v.locked_by }} on {{ v.locked_at|date:"j F Y, H:i" }}. Printed {{ now|date:"j F Y, H:i" }}.</small></p>
+<div class="signatures"><p>Examiner</p><p>College representative</p></div>
+{% endblock %}

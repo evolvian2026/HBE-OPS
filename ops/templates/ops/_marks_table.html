@@ -1,0 +1,3 @@
+<div class="scroll"><table><thead><tr><th>Roll number</th><th>Name</th>{% for c in criteria %}<th>{{ c.name }} ({{ c.max_marks }})</th>{% endfor %}<th>Total ({{ v.rubric.total }})</th>{% if can_change %}<th></th>{% endif %}</tr></thead><tbody>
+{% for r in results %}<tr><td>{{ r.student.roll_no }}</td><td>{{ r.student.name }}{% if r.remarks %}<br><small>{{ r.remarks }}</small>{% endif %}</td>{% for m in r.marks %}<td>{{ m|default:"–" }}</td>{% endfor %}<td><strong>{% if r.status == "marked" %}{{ r.total }}{% else %}{{ r.get_status_display }}{% endif %}</strong></td>{% if can_change %}<td><a href="{% url 'mark_change_new' r.pk %}">Request change</a></td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>

@@ -2,11 +2,14 @@ import re
 from datetime import timedelta
 
 from django import forms
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from .importer import clean_code, clean_phone
-from .models import Batch, Breach, ClassSession, College, ImportRun, Student, User
+from .models import (
+    Batch, Breach, ClassSession, College, Criterion, ImportRun, Rubric, Student, User, Viva,
+)
 from .scheduling import find_clashes
 
 
@@ -228,4 +231,76 @@ class DecisionForm(forms.Form):
                 self.add_error("cause", "Choose a reason.")
             elif data["cause"] == Breach.Cause.OTHER and not data.get("note"):
                 self.add_error("note", "Explain the reason.")
+        return data
+
+
+class RubricForm(forms.ModelForm):
+    criteria = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 7}),
+        help_text="One per line, with the maximum marks after an equals sign.",
+    )
+
+    class Meta:
+        model = Rubric
+        fields = ["name"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            lines = [f"{c.name} = {c.max_marks}" for c in self.instance.criteria.all()]
+        else:
+            lines = ["Project understanding = 10", "Implementation = 15", "Presentation = 10",
+                     "Answers to questions = 15"]
+        self.initial["criteria"] = "\n".join(lines)
+
+    def clean_criteria(self):
+        rows, names = [], set()
+        for line in self.cleaned_data["criteria"].splitlines():
+            if not line.strip():
+                continue
+            match = re.fullmatch(r"\s*(.+?)\s*=\s*([0-9]{1,3})\s*", line)
+            if not match or not int(match[2]):
+                raise forms.ValidationError(f"“{line.strip()[:60]}” should look like: Presentation = 10")
+            name = match[1]
+            if len(name) > 120 or name.lower() in names:
+                raise forms.ValidationError(f"“{name[:60]}” is repeated or too long.")
+            names.add(name.lower())
+            rows.append((name, int(match[2])))
+        if not 1 <= len(rows) <= 15:
+            raise forms.ValidationError("Enter from 1 to 15 criteria.")
+        return rows
+
+    @transaction.atomic
+    def save(self, commit=True):
+        rubric = super().save()
+        rubric.criteria.all().delete()
+        Criterion.objects.bulk_create(
+            Criterion(rubric=rubric, name=name, max_marks=marks, position=n)
+            for n, (name, marks) in enumerate(self.cleaned_data["criteria"])
+        )
+        return rubric
+
+
+class VivaForm(forms.ModelForm):
+    class Meta:
+        model = Viva
+        fields = ["batch", "title", "date", "trainer", "rubric"]
+        widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["batch"].queryset = Batch.objects.select_related("project")
+        self.fields["trainer"].queryset = User.objects.filter(role=User.Role.TRAINER).filter(
+            Q(is_active=True) | Q(pk=self.instance.trainer_id)
+        ).order_by("full_name")
+        if self.instance.pk:
+            self.fields["batch"].disabled = True
+            if self.instance.results.exclude(status="pending").exists():
+                self.fields["rubric"].disabled = True
+
+    def clean(self):
+        data = super().clean()
+        batch, date = data.get("batch"), data.get("date")
+        if batch and date and not batch.project.start_date <= date <= batch.project.end_date:
+            self.add_error("date", "This is outside the project's dates.")
         return data

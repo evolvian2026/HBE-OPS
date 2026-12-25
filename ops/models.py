@@ -334,3 +334,132 @@ class AuditLog(models.Model):
 
     class Meta:
         ordering = ["-at", "-id"]
+
+
+class Rubric(models.Model):
+    """What a viva is scored on. Fixed once a viva uses it."""
+
+    name = models.CharField(max_length=120, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    @property
+    def total(self):
+        return sum(c.max_marks for c in self.criteria.all())
+
+    def __str__(self):
+        return self.name
+
+
+class Criterion(models.Model):
+    rubric = models.ForeignKey(Rubric, on_delete=models.CASCADE, related_name="criteria")
+    name = models.CharField(max_length=120)
+    max_marks = models.PositiveIntegerField()
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["position"]
+
+
+class Viva(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "open", "Marks being entered"
+        SUBMITTED = "submitted", "Waiting for checking"
+        LOCKED = "locked", "Locked"
+
+    batch = models.ForeignKey(Batch, on_delete=models.PROTECT, related_name="vivas")
+    title = models.CharField(max_length=150)
+    date = models.DateField()
+    trainer = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name="vivas", verbose_name="examiner"
+    )
+    rubric = models.ForeignKey(Rubric, on_delete=models.PROTECT, related_name="vivas")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    first_submitted_at = models.DateTimeField(null=True, blank=True)
+    # Patterns across the whole viva, found when marks are submitted.
+    warnings = models.JSONField(default=list, blank=True)
+    return_note = models.CharField(max_length=500, blank=True)
+    lock_note = models.CharField(max_length=500, blank=True)
+    locked_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    locked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-date", "batch__project__code", "title"]
+        constraints = [
+            models.UniqueConstraint(fields=["batch", "title"], name="unique_viva_title_in_batch")
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.batch})"
+
+    @property
+    def overdue(self):
+        return self.first_submitted_at is None and timezone.localdate() > self.date
+
+    @property
+    def submitted_late(self):
+        return bool(self.first_submitted_at) and timezone.localdate(self.first_submitted_at) > self.date
+
+
+class VivaResult(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Not marked"
+        MARKED = "marked", "Marked"
+        ABSENT = "absent", "Absent"
+
+    class Check(models.TextChoices):
+        NONE = "", "Not checked"
+        CORRECT = "correct", "Correct"
+        PROBLEM = "problem", "Problem"
+
+    viva = models.ForeignKey(Viva, on_delete=models.CASCADE, related_name="results")
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="viva_results")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    scores = models.JSONField(default=dict)  # criterion id (text) -> marks (text)
+    total = models.DecimalField(max_digits=7, decimal_places=1, null=True)
+    remarks = models.CharField(max_length=300, blank=True)
+    version = models.PositiveIntegerField(default=0)
+    flags = models.JSONField(default=list)
+    in_sample = models.BooleanField(default=False)
+    check_state = models.CharField(max_length=10, choices=Check.choices, blank=True)
+    check_note = models.CharField(max_length=300, blank=True)
+    checked_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["student__roll_no"]
+        constraints = [
+            models.UniqueConstraint(fields=["viva", "student"], name="one_result_per_student")
+        ]
+
+    @property
+    def needs_check(self):
+        return bool(self.flags) or self.in_sample
+
+
+class MarkChange(models.Model):
+    """A request to change a locked result. Someone else must approve it."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for approval"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    result = models.ForeignKey(VivaResult, on_delete=models.PROTECT, related_name="changes")
+    old = models.JSONField()
+    new = models.JSONField()
+    reason = models.CharField(max_length=500)
+    requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    requested_at = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    decided_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-requested_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["result"], condition=Q(status="pending"), name="one_open_change_per_result"
+            )
+        ]
