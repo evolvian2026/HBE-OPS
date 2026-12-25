@@ -17,7 +17,8 @@ from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
-from .models import Batch, ClassSession, College, ImportRun, Project, Student, User
+from . import attendance
+from .models import Batch, ClassSession, College, ImportRun, Project, Student, User, new_token
 from .scheduling import find_clashes
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -354,8 +355,11 @@ def _check_projects(rows, report):
         if batch is None:
             batch = Batch(project=projects[code], name=v["batch"], **fields)
             report.new += 1
-        elif not _update(batch, fields, f"{code} / {batch.name}", report):
-            report.unchanged += 1
+        else:
+            if batch.rep_phone != v["rep_phone"]:
+                batch.rep_token = new_token()  # the old representative loses access
+            if not _update(batch, fields, f"{code} / {batch.name}", report):
+                report.unchanged += 1
         report.items.append((projects[code], batch))
 
 
@@ -561,14 +565,22 @@ def _check_timetable(rows, report):
             # Show local time in the list of changes.
             session.ends_at = timezone.localtime(session.ends_at)
             label = f"{p['batch']} {timezone.localtime(p['starts_at']):%d/%m/%Y %H:%M}"
+            old_trainer = session.trainer
             if not _update(session, fields, label, report):
                 report.unchanged += 1
+            elif session.starts_at <= now:
+                report.error(p["row"], "This class has already started. Change it on its Edit page.")
+            elif old_trainer != session.trainer:
+                attendance.clear_progress(session)
         report.items.append(session)
 
 
 def _apply_timetable(report):
     for session in report.items:
+        existed = session.pk is not None
         session.save()
+        if existed:
+            attendance.close_stale_alerts(session)
 
 
 HANDLERS = {

@@ -1,6 +1,17 @@
+import secrets
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
+
+
+def new_code():
+    return f"{secrets.randbelow(10**6):06}"
+
+
+def new_token():
+    return secrets.token_urlsafe(24)
 
 
 class User(AbstractUser):
@@ -41,9 +52,16 @@ class User(AbstractUser):
 
 class College(models.Model):
     name = models.CharField(max_length=200, unique=True)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    radius_m = models.PositiveIntegerField("allowed distance in metres", default=1000)
 
     class Meta:
         ordering = ["name"]
+
+    @property
+    def has_location(self):
+        return self.latitude is not None and self.longitude is not None
 
     def __str__(self):
         return self.name
@@ -68,6 +86,8 @@ class Batch(models.Model):
     name = models.CharField(max_length=80)
     rep_name = models.CharField("class representative", max_length=150)
     rep_phone = models.CharField("representative's phone", max_length=16)
+    # Whoever has this token can see the batch's class codes without a login.
+    rep_token = models.CharField(max_length=40, unique=True, default=new_token)
 
     class Meta:
         ordering = ["project__code", "name"]
@@ -113,6 +133,18 @@ class ClassSession(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.SCHEDULED)
     note = models.CharField("reason", max_length=250, blank=True)
 
+    start_code = models.CharField(max_length=6, default=new_code)
+    end_code = models.CharField(max_length=6, default=new_code)
+    # When this trainer was given this time slot. Short notice is not penalised.
+    assigned_at = models.DateTimeField(default=timezone.now)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    declined_at = models.DateTimeField(null=True, blank=True)
+    decline_reason = models.CharField(max_length=250, blank=True)
+    arrived_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    manual_reason = models.CharField(max_length=250, blank=True)
+
     class Meta:
         ordering = ["starts_at", "batch__name"]
         indexes = [models.Index(fields=["trainer", "starts_at"])]
@@ -127,6 +159,146 @@ class ClassSession(models.Model):
 
     def __str__(self):
         return f"{self.subject} ({self.batch})"
+
+    @property
+    def state(self):
+        """(label, css class) describing where this class stands right now."""
+        now = timezone.now()
+        if self.status == self.Status.CANCELLED:
+            return "Cancelled", "bad"
+        if self.ended_at:
+            return "Finished", "good"
+        if self.started_at:
+            return ("In progress", "good") if now < self.ends_at else ("Not checked out", "bad")
+        if now >= self.ends_at:
+            return "No check-in", "bad"
+        if now >= self.starts_at:
+            return "Not started", "bad"
+        if self.arrived_at:
+            return "Trainer arrived", "good"
+        if self.declined_at:
+            return "Trainer can't come", "bad"
+        if self.confirmed_at:
+            return "Confirmed", "good"
+        return "Not confirmed", ""
+
+
+class CheckAttempt(models.Model):
+    """Every press of Arrived, Start or Finish, including refused ones."""
+
+    class Action(models.TextChoices):
+        ARRIVE = "arrive", "Arrived"
+        START = "start", "Start class"
+        FINISH = "finish", "Finish class"
+
+    class Result(models.TextChoices):
+        OK = "ok", "Accepted"
+        NO_LOCATION = "no_location", "Refused: phone gave no location"
+        TOO_FAR = "too_far", "Refused: too far from campus"
+        WRONG_CODE = "wrong_code", "Refused: wrong code"
+
+    session = models.ForeignKey(ClassSession, on_delete=models.CASCADE, related_name="attempts")
+    trainer = models.ForeignKey(User, on_delete=models.PROTECT)
+    action = models.CharField(max_length=10, choices=Action.choices)
+    result = models.CharField(max_length=12, choices=Result.choices)
+    distance_m = models.PositiveIntegerField(null=True)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-at"]
+
+
+class Alert(models.Model):
+    class Kind(models.TextChoices):
+        NOT_CONFIRMED = "not_confirmed", "Trainer has not confirmed"
+        DECLINED = "declined", "Trainer can't come"
+        NOT_ARRIVED = "not_arrived", "Trainer has not arrived"
+        NOT_STARTED = "not_started", "Class has not started"
+        NOT_FINISHED = "not_finished", "Trainer has not checked out"
+
+    session = models.ForeignKey(ClassSession, on_delete=models.CASCADE, related_name="alerts")
+    trainer = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    class_starts_at = models.DateTimeField()
+    kind = models.CharField(max_length=15, choices=Kind.choices)
+    created_at = models.DateTimeField(default=timezone.now)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    outcome = models.CharField(max_length=250, blank=True)
+
+    class Meta:
+        ordering = ["class_starts_at", "created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "trainer", "class_starts_at", "kind"], name="one_alert_per_problem"
+            )
+        ]
+
+    @property
+    def escalated(self):
+        return self.kind == self.Kind.NOT_STARTED
+
+
+class Breach(models.Model):
+    """At most one per trainer per class, however many things went wrong in it."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Waiting for decision"
+        DISPUTED = "disputed", "Disputed"
+        UPHELD = "upheld", "Upheld"
+        CANCELLED = "cancelled", "Cancelled"
+
+    class Cause(models.TextChoices):
+        COLLEGE = "college", "Delay caused by the college"
+        TECHNICAL = "technical", "App, location or network failure"
+        CORRECTED = "corrected", "Attendance record corrected"
+        OTHER = "other", "Other"
+
+    session = models.ForeignKey(ClassSession, on_delete=models.PROTECT, related_name="breaches")
+    trainer = models.ForeignKey(User, on_delete=models.PROTECT, related_name="breaches")
+    class_starts_at = models.DateTimeField()
+    late_minutes = models.PositiveIntegerField(default=0)
+    early_minutes = models.PositiveIntegerField(default=0)
+    no_show = models.BooleanField(default=False)
+    no_checkout = models.BooleanField(default=False)
+    # Days of pay. Zero means a warning only.
+    deduction_days = models.DecimalField(max_digits=2, decimal_places=1, default=0)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    recorded_at = models.DateTimeField(default=timezone.now)
+    dispute_reason = models.TextField(blank=True, max_length=1000)
+    disputed_at = models.DateTimeField(null=True, blank=True)
+    cancel_cause = models.CharField(max_length=10, choices=Cause.choices, blank=True)
+    decision_note = models.CharField(max_length=250, blank=True)
+    decided_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-class_starts_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["session", "trainer"], name="one_breach_per_class")
+        ]
+
+    @property
+    def undecided(self):
+        return self.status in (self.Status.OPEN, self.Status.DISPUTED)
+
+    @property
+    def what(self):
+        parts = []
+        if self.no_show:
+            parts.append("Did not take the class")
+        if self.late_minutes:
+            parts.append(f"Started {self.late_minutes} min late")
+        if self.early_minutes:
+            parts.append(f"Finished {self.early_minutes} min early")
+        if self.no_checkout:
+            parts.append("Did not check out")
+        return ", ".join(parts)
+
+    @property
+    def consequence(self):
+        if self.status == self.Status.CANCELLED:
+            return "None"
+        return {0: "Warning", 0.5: "Half a day's pay"}.get(float(self.deduction_days), "One day's pay")
 
 
 class ImportRun(models.Model):

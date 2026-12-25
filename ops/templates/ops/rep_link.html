@@ -1,0 +1,10 @@
+{% extends "ops/base.html" %}
+{% block title %}Class code link{% endblock %}
+{% block content %}
+<p><a href="{% url 'project_detail' batch.project_id %}">← {{ batch.project.name }}</a></p>
+<h1>Class code link for {{ batch }}</h1>
+<p>Send this privately to {{ batch.rep_name }} on {{ batch.rep_phone }}. It shows each class's start and finish codes at the right time, for every class of this batch.</p>
+<input class="wide" readonly value="{{ link }}" aria-label="Class code link">
+<p><small>Do not send it to trainers or groups. If it leaks, or the representative changes, create a new one.</small></p>
+<form method="post">{% csrf_token %}<button class="secondary">Create a new link and stop the old one</button></form>
+{% endblock %}

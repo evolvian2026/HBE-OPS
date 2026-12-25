@@ -2,10 +2,10 @@
 
 Operations platform for training projects at universities and colleges.
 
-**Built so far (step 1):** logins and roles; checked import of projects, trainers, students and
-timetables; timetable editing; activity log.
+**Built so far:** logins and roles; checked import of projects, trainers, students and timetables;
+timetable editing; activity log; class check-in and check-out; alerts; breaches and disputes.
 
-**Next:** class check-in and breaches, viva marks, content review, dashboard, WhatsApp alerts.
+**Next:** viva marks, content review, dashboard, WhatsApp alerts.
 
 ## Try it on a computer
 
@@ -21,6 +21,7 @@ python manage.py runserver
 ```
 
 Open http://localhost:8000. `seed_demo` prints the demo logins; all its data is made up.
+`demo-trainer@example.com` has a class starting 10 minutes after you run it, for trying check-in.
 
 ## Roles
 
@@ -41,6 +42,22 @@ There are no default passwords. Admin or the central team creates a one-time log
 - Records match on project code + batch, trainer code, college + roll number, and batch + start time.
   So correct a roll number or move a class on its Edit page, not by importing again.
 
+## Class discipline rules
+
+The limits are constants at the top of `ops/attendance.py`.
+
+- Confirm by 18:00 the day before, arrive 15 minutes before, start with the start code, finish with
+  the finish code. Each missed step raises an alert; "class has not started" is marked for admin.
+- Starting more than 5 minutes late, finishing more than 5 minutes early, not checking out within
+  30 minutes of the end, or not taking the class is a breach. One class gives at most one breach.
+- The first breach in a calendar month is a warning. Later ones cost half a day's pay (up to 15 minutes,
+  or a missing check-out) or a full day's, and never more than one day's pay for one date.
+- Trainers have 48 hours to dispute. The central team then upholds or cancels.
+- Trainers given a class less than an hour before it starts are not penalised for a late start or no-show.
+- Saying "can't come" by 18:00 the day before is not a breach. Later than that, it is.
+
+Class representatives get their codes from a private link (Projects > project > Class code link).
+
 ## Live server
 
 Set these environment variables, run `migrate` and `collectstatic`, create the first admin with
@@ -52,6 +69,14 @@ Set these environment variables, run `migrate` and `collectstatic`, create the f
 | `DATABASE_URL` | `postgres://user:password@host/dbname` |
 | `ALLOWED_HOSTS` | `ops.example.com` |
 | `CSRF_TRUSTED_ORIGINS` | `https://ops.example.com` |
+| `SUPPORT_PHONE` | central team number shown to trainers |
+| `DEDUCTIONS_ACTIVE` | `1` once deductions really apply to pay; leave unset during the pilot |
+
+Run the class checks every minute, for example with cron:
+
+```
+* * * * * cd /path/to/app && .venv/bin/python manage.py check_classes
+```
 
 The proxy must set `X-Forwarded-Proto` itself and discard any value sent by the browser.
 

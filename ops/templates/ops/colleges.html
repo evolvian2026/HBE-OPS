@@ -1,0 +1,10 @@
+{% extends "ops/base.html" %}{% load l10n %}
+{% block title %}Colleges{% endblock %}
+{% block content %}
+<h1>Colleges</h1>
+<p>Trainers can check in only near the campus location. Without one, only the class code is checked.</p>
+<div class="scroll"><table><thead><tr><th>College</th><th>Location</th><th>Allowed distance</th><th></th></tr></thead><tbody>
+{% for c in colleges %}<tr><td>{{ c }}</td><td>{% if c.has_location %}<a href="https://www.google.com/maps?q={{ c.latitude|unlocalize }},{{ c.longitude|unlocalize }}" target="_blank" rel="noopener noreferrer">Check on map</a>{% else %}<span class="tag bad">Not set</span>{% endif %}</td><td>{{ c.radius_m }} m</td><td><a href="{% url 'college_edit' c.pk %}">Edit</a></td></tr>
+{% empty %}<tr><td colspan="4">No colleges yet. Import projects first.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

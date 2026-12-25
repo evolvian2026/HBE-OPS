@@ -1,0 +1,14 @@
+{% extends "ops/base.html" %}
+{% block title %}Breach{% endblock %}
+{% block content %}
+<p><a href="{% url 'breaches' %}">← Breaches</a></p>
+<h1>{{ b.trainer }}: {{ b.what }}</h1>
+{% include "ops/_pilot.html" %}
+<p><a href="{% url 'session_detail' b.session_id %}">{{ b.session }}</a>, {{ b.session.batch.project.college }}, {{ b.class_starts_at|date:"j F Y, H:i" }}</p>
+<p>Result: <strong>{{ b.consequence }}</strong> <span class="tag">{{ b.get_status_display }}</span></p>
+{% if b.dispute_reason %}<div class="card"><h3>Trainer's dispute, {{ b.disputed_at|date:"j M H:i" }}</h3><p>{{ b.dispute_reason|linebreaksbr }}</p></div>{% endif %}
+{% if b.undecided %}
+{% if wait %}<p class="notice">It cannot be upheld yet. {{ wait }} You can cancel it at any time.</p>{% endif %}
+<form method="post" class="panel">{% include "ops/_form.html" %}<button>Save decision</button></form>
+{% else %}<p>Decided {{ b.decided_at|date:"j M Y H:i" }}{% if b.decided_by %} by {{ b.decided_by }}{% else %} automatically{% endif %}. {{ b.get_cancel_cause_display }} {{ b.decision_note }}</p>{% endif %}
+{% endblock %}

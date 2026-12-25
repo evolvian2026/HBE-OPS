@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin">
+{% block head %}{% endblock %}
 <title>{% block title %}Home{% endblock %} · HBE Ops</title>
 <link rel="stylesheet" href="{% static 'ops/app.css' %}">
 </head>
@@ -15,9 +16,12 @@
     {% if user.is_operations %}
     <a href="{% url 'projects' %}">Projects</a>
     <a href="{% url 'timetable' %}">Timetable</a>
+    <a href="{% url 'breaches' %}">Breaches</a>
     <a href="{% url 'trainers' %}">Trainers</a>
+    <a href="{% url 'colleges' %}">Colleges</a>
     <a href="{% url 'imports' %}">Import</a>
     {% endif %}
+    {% if user.role == "trainer" %}<a href="{% url 'my_breaches' %}">My breaches</a>{% endif %}
     {% if user.is_platform_admin %}
     <a href="{% url 'staff' %}">Staff</a>
     <a href="{% url 'activity' %}">Activity</a>

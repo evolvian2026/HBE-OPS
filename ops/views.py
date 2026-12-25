@@ -1,6 +1,9 @@
+import copy
+import math
 from datetime import date, timedelta
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -15,10 +18,15 @@ from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import importer, samples
+from . import attendance, importer, samples
 from .auth import admin_only, operations_only, trainer_only
-from .forms import SessionForm, StaffForm, StudentForm, UploadForm
-from .models import AuditLog, Batch, ClassSession, ImportRun, Project, Student, User
+from .forms import (
+    AttendanceForm, CollegeForm, DecisionForm, DisputeForm, ReasonForm, SessionForm, StaffForm,
+    StudentForm, UploadForm,
+)
+from .models import (
+    Alert, AuditLog, Batch, Breach, ClassSession, College, ImportRun, Project, Student, User, new_token,
+)
 
 Scheduled = ClassSession.Status.SCHEDULED
 
@@ -42,10 +50,16 @@ def home(request):
         upcoming = sessions().filter(
             trainer=user, starts_at__date__gte=today, starts_at__date__lte=today + timedelta(days=7)
         )
-        return render(request, "ops/home_trainer.html", {"sessions": upcoming, "today": today})
+        for session in upcoming:
+            session.actions = attendance.open_actions(session)
+        return render(request, "ops/home_trainer.html", {
+            "sessions": upcoming, "today": today,
+            "breach_count": user.breaches.filter(status=Breach.Status.OPEN).count(),
+        })
     if user.role == User.Role.REVIEWER:
         return render(request, "ops/home_reviewer.html")
 
+    attendance.run_checks()  # keeps this page right even if the scheduled check is not running
     trainers = User.objects.filter(role=User.Role.TRAINER, is_active=True)
     counts = [
         ("Projects", Project.objects.count(), "projects"),
@@ -63,10 +77,18 @@ def home(request):
         todo.append(("Batches with no students", ", ".join(map(str, empty)), reverse("imports")))
     if idle:
         todo.append(("Batches with no upcoming classes", ", ".join(map(str, idle)), reverse("imports")))
+    no_location = [c for c in College.objects.all() if not c.has_location]
+    if no_location:
+        todo.append(("Colleges with no campus location", ", ".join(map(str, no_location)), reverse("colleges")))
     if waiting:
         todo.append(("Trainers who have never logged in", str(waiting), reverse("trainers") + "?waiting=1"))
     return render(request, "ops/home_operations.html", {
         "counts": counts, "todo": todo, "today": today,
+        "alerts": sorted(
+            Alert.objects.filter(closed_at=None).select_related("session__batch__project__college", "trainer"),
+            key=lambda a: not a.escalated,
+        ),
+        "undecided": Breach.objects.filter(status__in=["open", "disputed"]).count(),
         "sessions": sessions().filter(starts_at__date=today),
     })
 
@@ -149,11 +171,13 @@ def timetable(request):
 def session_edit(request, pk):
     session = get_object_or_404(sessions(), pk=pk)
     title = str(session)
+    old = copy.copy(session)
     form = SessionForm(request.POST or None, instance=session)
     if request.method == "POST" and form.is_valid():
         detail = describe_changes(form)
         with transaction.atomic():
             form.save()
+            attendance.after_edit(session, old)
             log(request, "Class edited", f"{title}: {detail or 'no changes'}")
         messages.success(request, "Class saved.")
         day = timezone.localdate(session.starts_at)
@@ -326,3 +350,223 @@ def my_batch(request, pk):
     ).select_related("project__college").distinct()
     batch = get_object_or_404(own, pk=pk)
     return render(request, "ops/my_batch.html", {"batch": batch, "students": batch.students.all()})
+
+
+# --- Class discipline: central team ------------------------------------------
+
+
+@never_cache
+@operations_only
+def session_detail(request, pk):
+    session = get_object_or_404(sessions(), pk=pk)
+    return render(request, "ops/session_detail.html", {
+        "s": session, "attempts": session.attempts.select_related("trainer"),
+        "alerts": session.alerts.select_related("trainer", "closed_by"),
+        "breaches": session.breaches.select_related("trainer"),
+    })
+
+
+@operations_only
+def attendance_edit(request, pk):
+    session = get_object_or_404(sessions(), pk=pk)
+    decided = session.breaches.filter(trainer=session.trainer).exclude(
+        status__in=["open", "disputed"]
+    ).exclude(cancel_cause=Breach.Cause.CORRECTED)
+    if session.status != Scheduled or decided.exists():
+        messages.error(request, "Attendance is locked: the class was cancelled or its breach is already decided.")
+        return redirect("session_detail", pk=pk)
+    form = AttendanceForm(request.POST or None, session=session)
+    if request.method == "POST" and form.is_valid():
+        detail = describe_changes(form)
+        with transaction.atomic():
+            session = get_object_or_404(sessions().select_for_update(of=("self",)), pk=pk)
+            session.started_at = form.cleaned_data["started_at"]
+            session.ended_at = form.cleaned_data["ended_at"]
+            session.manual_reason = form.cleaned_data["reason"]
+            session.save()
+            attendance.after_progress(session)
+            log(request, "Attendance entered by hand", f"{session}, {session.trainer}: {detail}")
+        messages.success(request, "Attendance saved.")
+        return redirect("session_detail", pk=pk)
+    return render(request, "ops/form.html", {
+        "form": form, "title": "Enter attendance by hand", "subtitle": f"{session}, {session.trainer}",
+    })
+
+
+@require_POST
+@operations_only
+def alert_close(request, pk):
+    alert = get_object_or_404(Alert, pk=pk)
+    form = ReasonForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Say what was done before closing the alert.")
+    elif alert.closed_at is None:
+        alert.closed_at, alert.closed_by = timezone.now(), request.user
+        alert.outcome = form.cleaned_data["reason"]
+        alert.save()
+        messages.success(request, "Alert closed.")
+    return redirect("session_detail", pk=alert.session_id)
+
+
+@operations_only
+def colleges(request):
+    return render(request, "ops/colleges.html", {"colleges": College.objects.all()})
+
+
+@operations_only
+def college_edit(request, pk):
+    college = get_object_or_404(College, pk=pk)
+    form = CollegeForm(request.POST or None, instance=college)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            form.save()
+            log(request, "Campus location edited", f"{college}: {describe_changes(form) or 'no changes'}")
+        messages.success(request, "Campus location saved.")
+        return redirect("colleges")
+    return render(request, "ops/form.html", {"form": form, "title": college, "subtitle": "Campus location for check-in"})
+
+
+@never_cache
+@operations_only
+def rep_link(request, pk):
+    batch = get_object_or_404(Batch.objects.select_related("project__college"), pk=pk)
+    if request.method == "POST":
+        batch.rep_token = new_token()
+        batch.save(update_fields=["rep_token"])
+        log(request, "Representative link replaced", str(batch))
+        messages.success(request, "New link created. The old one no longer works.")
+        return redirect("rep_link", pk=pk)
+    link = request.build_absolute_uri(reverse("rep_page", args=[batch.rep_token]))
+    return render(request, "ops/rep_link.html", {"batch": batch, "link": link})
+
+
+@operations_only
+def breaches(request):
+    attendance.run_checks()
+    status = request.GET.get("status", "undecided")
+    items = Breach.objects.select_related("trainer", "session__batch__project__college")
+    if status == "undecided":
+        items = items.filter(status__in=["open", "disputed"])
+    elif status in Breach.Status.values:
+        items = items.filter(status=status)
+    query = request.GET.get("q", "").strip()
+    if query:
+        items = items.filter(Q(trainer__full_name__icontains=query) | Q(trainer__trainer_code__iexact=query))
+    return render(request, "ops/breaches.html", {
+        "page": page_of(request, items), "status": status, "query": query,
+        "choices": [("undecided", "Undecided"), ("all", "All"), *Breach.Status.choices],
+    })
+
+
+@operations_only
+def breach_detail(request, pk):
+    breach = get_object_or_404(
+        Breach.objects.select_related("trainer", "session__batch__project__college", "decided_by"), pk=pk
+    )
+    form = DecisionForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            with transaction.atomic():
+                breach = attendance.decide(
+                    pk, request.user, data["decision"] == "uphold", data["cause"], data["note"]
+                )
+                log(request, f"Breach {breach.status}",
+                    f"{breach.trainer}, {breach.session}: {breach.what}. {breach.consequence}. {data['note']}")
+        except attendance.Refused as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, f"Breach {breach.status}.")
+        return redirect("breach_detail", pk=pk)
+    return render(request, "ops/breach_detail.html", {
+        "b": breach, "form": form, "wait": breach.undecided and attendance.why_not_uphold(breach),
+    })
+
+
+# --- Class representative ----------------------------------------------------
+
+
+@never_cache
+@login_not_required
+def rep_page(request, token):
+    batch = get_object_or_404(Batch.objects.select_related("project__college"), rep_token=token)
+    now = timezone.now()
+    today = sessions().filter(batch=batch, status=Scheduled, starts_at__date=timezone.localdate())
+    for s in today:
+        s.show_start = s.starts_at - attendance.START_OPENS <= now < s.ends_at and not s.started_at
+        s.show_end = bool(s.started_at) and not s.ended_at and now <= s.ends_at + attendance.CHECKOUT_CLOSES
+    return render(request, "ops/rep_page.html", {"batch": batch, "sessions": today})
+
+
+# --- Trainer -----------------------------------------------------------------
+
+
+def read_position(data):
+    try:
+        position = tuple(float(data.get(k, "")) for k in ("latitude", "longitude", "accuracy"))
+    except ValueError:
+        return None
+    if not all(map(math.isfinite, position)) or abs(position[0]) > 90 or abs(position[1]) > 180:
+        return None
+    return position
+
+
+@never_cache
+@trainer_only
+def my_class(request, pk):
+    session = get_object_or_404(sessions(), pk=pk, trainer=request.user, status=Scheduled)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "confirm":
+                attendance.confirm(pk, request.user)
+                messages.success(request, "Thank you. Your class is confirmed.")
+            elif action == "decline":
+                form = ReasonForm(request.POST)
+                if not form.is_valid():
+                    raise attendance.Refused("Give a reason so the central team can arrange a substitute.")
+                attendance.decline(pk, request.user, form.cleaned_data["reason"])
+                messages.warning(request, "The central team has been told that you can't come.")
+            elif action in attendance.Action.values:
+                attendance.check(
+                    pk, request.user, action, read_position(request.POST), request.POST.get("code", "")
+                )
+                messages.success(request, {
+                    "arrive": "Arrival recorded.", "start": "Class started.", "finish": "Class finished.",
+                }[action])
+        except attendance.Refused as exc:
+            messages.error(request, str(exc))
+        return redirect("my_class", pk=pk)
+    return render(request, "ops/my_class.html", {
+        "s": session, "actions": attendance.open_actions(session),
+        "opens": session.starts_at - attendance.START_OPENS,
+        "breach": session.breaches.filter(trainer=request.user).first(),
+        "early": timezone.now() < session.ends_at - attendance.TOLERANCE,
+    })
+
+
+@trainer_only
+def my_breaches(request):
+    items = request.user.breaches.select_related("session__batch__project__college")
+    page = page_of(request, items)
+    for breach in page:
+        breach.can_dispute = attendance.can_dispute(breach)
+        breach.dispute_until = breach.recorded_at + attendance.DISPUTE_WINDOW
+    return render(request, "ops/my_breaches.html", {"page": page})
+
+
+@trainer_only
+def my_dispute(request, pk):
+    breach = get_object_or_404(request.user.breaches.select_related("session__batch__project"), pk=pk)
+    form = DisputeForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            attendance.dispute(pk, request.user, form.cleaned_data["reason"])
+            messages.success(request, "Your dispute was sent to the central team.")
+        except attendance.Refused as exc:
+            messages.error(request, str(exc))
+        return redirect("my_breaches")
+    at = timezone.localtime(breach.class_starts_at)
+    return render(request, "ops/form.html", {
+        "form": form, "title": "Dispute a breach", "subtitle": f"{breach.session}, {at:%d/%m/%Y %H:%M}: {breach.what}",
+    })

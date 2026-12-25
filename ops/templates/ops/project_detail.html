@@ -5,8 +5,8 @@
 <h1>{{ project.name }}</h1>
 <p>{{ project.college }} · {{ project.code }} · {{ project.start_date|date:"j M Y" }} – {{ project.end_date|date:"j M Y" }}</p>
 <h2>Batches</h2>
-<div class="scroll"><table><thead><tr><th>Batch</th><th>Students</th><th>Class representative</th><th>Phone</th></tr></thead><tbody>
-{% for b in batches %}<tr><td>{{ b.name }}</td><td>{{ b.student_count }}</td><td>{{ b.rep_name }}</td><td>{{ b.rep_phone }}</td></tr>{% endfor %}
+<div class="scroll"><table><thead><tr><th>Batch</th><th>Students</th><th>Class representative</th><th>Phone</th><th></th></tr></thead><tbody>
+{% for b in batches %}<tr><td>{{ b.name }}</td><td>{{ b.student_count }}</td><td>{{ b.rep_name }}</td><td>{{ b.rep_phone }}</td><td><a href="{% url 'rep_link' b.pk %}">Class code link</a></td></tr>{% endfor %}
 </tbody></table></div>
 <h2>Students</h2>
 <form class="filters">

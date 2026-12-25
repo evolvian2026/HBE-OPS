@@ -1,0 +1,14 @@
+{% extends "ops/base.html" %}
+{% block title %}Class codes{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="30"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1>Class codes: {{ batch.name }}</h1>
+<p>{{ batch.project.college }}. Read a code to the trainer only when the class is really starting or ending.</p>
+{% for s in sessions %}
+<div class="card"><p class="time">{{ s.starts_at|date:"g:i A" }} – {{ s.ends_at|date:"g:i A" }}</p><h3>{{ s.subject }}</h3><p>{{ s.trainer }}, {{ s.venue }}</p>
+{% if s.show_start %}<p>Start code, for when the trainer begins teaching:</p><p class="code big">{{ s.start_code }}</p>
+{% elif s.show_end %}<p>Started at {{ s.started_at|date:"g:i A" }}. Finish code, for when the class ends:</p><p class="code big">{{ s.end_code }}</p>
+{% elif s.ended_at %}<p><span class="tag good">Finished</span></p>
+{% else %}<p><small>The start code appears 30 minutes before the class.</small></p>{% endif %}</div>
+{% empty %}<p class="empty">No classes today.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "ops/base.html" %}{% load static %}
+{% block title %}{{ s.subject }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'home' %}">← My classes</a></p>
+<h1>{{ s.subject }}</h1>
+<p>{% include "ops/_state.html" %}</p>
+<p>{{ s.starts_at|date:"l j F, g:i A" }} – {{ s.ends_at|date:"g:i A" }}<br>{{ s.batch.project.college }}, {{ s.batch.name }}<br>{{ s.venue }}</p>
+{% if breach %}<p class="notice error">{{ breach.what }}. <a href="{% url 'my_breaches' %}">See my breaches</a></p>{% endif %}
+{% if "confirm" in actions %}<form method="post" class="panel">{% csrf_token %}<h2>Are you coming?</h2><button name="action" value="confirm">Confirm I'm coming</button></form>{% endif %}
+{% if "arrive" in actions %}<form method="post" class="panel" data-locate>{% include "ops/_locate_fields.html" %}<input type="hidden" name="action" value="arrive"><h2>On campus?</h2><p>Tap this at least 15 minutes before class.</p><button>I have arrived</button></form>{% endif %}
+{% if "start" in actions %}<form method="post" class="panel" data-locate>{% include "ops/_locate_fields.html" %}<input type="hidden" name="action" value="start"><h2>Start the class</h2><div class="field"><label for="code">Start code from the class representative</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></div><button>Start class</button></form>{% endif %}
+{% if "finish" in actions %}<form method="post" class="panel" data-locate>{% include "ops/_locate_fields.html" %}<input type="hidden" name="action" value="finish"><h2>Finish the class</h2><p>Started at {{ s.started_at|date:"g:i A" }}.</p>{% if early %}<p class="notice warning">This class runs until {{ s.ends_at|date:"g:i A" }}. Finishing more than 5 minutes early is a breach.</p>{% endif %}<div class="field"><label for="code">Finish code from the class representative</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></div><button>Finish class</button></form>{% endif %}
+{% if "decline" in actions %}<form method="post" class="panel">{% csrf_token %}<h2>Can't come?</h2><div class="field"><label for="reason">Reason</label><input id="reason" name="reason" maxlength="250" required></div><button class="secondary" name="action" value="decline">Tell the central team</button></form>{% endif %}
+{% if not s.started_at and "start" not in actions %}<p><small>You can start this class from {{ opens|date:"j F, g:i A" }}.</small></p>{% endif %}
+<p>Problem with check-in? Contact the central team{% if support_phone %} on <a href="tel:{{ support_phone }}">{{ support_phone }}</a>{% endif %} before the class starts.</p>
+<script src="{% static 'ops/locate.js' %}" defer></script>
+{% endblock %}

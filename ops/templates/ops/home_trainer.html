@@ -2,15 +2,18 @@
 {% block title %}My classes{% endblock %}
 {% block content %}
 <h1>My classes</h1>
+{% if breach_count %}<p class="notice warning"><a href="{% url 'my_breaches' %}">You have {{ breach_count }} new breach{{ breach_count|pluralize:"es" }}. Check and reply within 48 hours.</a></p>{% endif %}
 {% regroup sessions by starts_at|date:"Y-m-d" as days %}
 {% for day in days %}
 <h2>{{ day.list.0.starts_at|date:"l, j F" }}{% if day.list.0.starts_at|date:"Y-m-d" == today|date:"Y-m-d" %} <span class="tag">Today</span>{% endif %}</h2>
 {% for s in day.list %}
 <div class="card{% if s.status == 'cancelled' %} off{% endif %}">
-  <p class="time">{{ s.starts_at|date:"g:i A" }} – {{ s.ends_at|date:"g:i A" }}{% if s.status == "cancelled" %} <span class="tag bad">Cancelled</span>{% endif %}</p>
+  <p class="time">{{ s.starts_at|date:"g:i A" }} – {{ s.ends_at|date:"g:i A" }} {% include "ops/_state.html" %}</p>
   <h3>{{ s.subject }}</h3>
   <p>{{ s.batch.project.college }}, {{ s.batch.name }}<br>{{ s.venue }}</p>
-  {% if s.status != "cancelled" %}<a href="{% url 'my_batch' s.batch_id %}">Student list</a>{% endif %}
+  {% if s.status != "cancelled" %}
+  {% if "confirm" in s.actions and not s.declined_at %}<form method="post" action="{% url 'my_class' s.pk %}">{% csrf_token %}<button name="action" value="confirm">Confirm I'm coming</button></form>{% endif %}
+  <p class="actions"><a href="{% url 'my_class' s.pk %}">{% if s.actions %}Open class{% else %}Details{% endif %}</a> <a href="{% url 'my_batch' s.batch_id %}">Student list</a></p>{% endif %}
 </div>
 {% endfor %}
 {% empty %}<p class="empty">You have no classes in the next 7 days.</p>{% endfor %}

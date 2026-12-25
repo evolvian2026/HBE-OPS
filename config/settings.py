@@ -56,6 +56,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "ops.context.rules",
             ],
         },
     },
@@ -102,3 +103,8 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 30 * 24 * 60 * 60
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# While this is off (the pilot), deductions are recorded but labelled as not applied.
+DEDUCTIONS_ACTIVE = os.environ.get("DEDUCTIONS_ACTIVE", "0") == "1"
+# Shown to trainers when check-in fails.
+SUPPORT_PHONE = os.environ.get("SUPPORT_PHONE", "")

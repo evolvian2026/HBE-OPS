@@ -1,0 +1,30 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ s.subject }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'timetable' %}?date={{ s.starts_at|date:'Y-m-d' }}">← Timetable</a></p>
+<h1>{{ s.subject }} {% include "ops/_state.html" %}</h1>
+<p>{{ s.batch.project.college }}, {{ s.batch }}, {{ s.venue }}<br>{{ s.starts_at|date:"l j F Y, H:i" }}–{{ s.ends_at|date:"H:i" }}<br>
+Trainer: {{ s.trainer }} {{ s.trainer.phone }}<br>Class representative: {{ s.batch.rep_name }} {{ s.batch.rep_phone }}</p>
+<p class="actions"><a href="{% url 'session_edit' s.pk %}">Edit, reassign or cancel</a> <a href="{% url 'attendance_edit' s.pk %}">Enter attendance by hand</a></p>
+<h2>Attendance</h2>
+<div class="scroll"><table><tbody>
+<tr><th>Confirmed</th><td>{{ s.confirmed_at|date:"j M H:i"|default:"No" }}{% if s.declined_at %} <span class="tag bad">Can't come</span> {{ s.decline_reason }}{% endif %}</td></tr>
+<tr><th>Arrived</th><td>{{ s.arrived_at|date:"H:i"|default:"–" }}</td></tr>
+<tr><th>Started</th><td>{{ s.started_at|date:"H:i"|default:"–" }}</td></tr>
+<tr><th>Finished</th><td>{{ s.ended_at|date:"H:i"|default:"–" }}</td></tr>
+{% if s.manual_reason %}<tr><th>Entered by hand</th><td>{{ s.manual_reason }}</td></tr>{% endif %}
+</tbody></table></div>
+{% if s.status != "cancelled" and not s.ended_at %}
+<h2>Class codes</h2>
+<p>Give these only to the class representative, never to the trainer. Start code: <strong class="code">{{ s.start_code }}</strong> {% if s.started_at %}Finish code: <strong class="code">{{ s.end_code }}</strong>{% else %}The finish code appears once the class has started.{% endif %}</p>
+{% endif %}
+{% if alerts %}<h2>Alerts</h2>
+{% for a in alerts %}<div class="card"><h3>{{ a.get_kind_display }}{% if a.escalated %} <span class="tag bad">Escalated</span>{% endif %}</h3><p>{{ a.trainer }}, raised {{ a.created_at|date:"j M H:i" }}</p>
+{% if a.closed_at %}<p><small>Closed {{ a.closed_at|date:"j M H:i" }}{% if a.closed_by %} by {{ a.closed_by }}{% endif %}: {{ a.outcome }}</small></p>
+{% else %}<form method="post" action="{% url 'alert_close' a.pk %}" class="filters">{% csrf_token %}<input name="reason" maxlength="250" required placeholder="What was done?" aria-label="What was done?"><button>Close alert</button></form>{% endif %}</div>{% endfor %}{% endif %}
+{% if breaches %}<h2>Breaches</h2><ul class="todo">{% for b in breaches %}<li><a href="{% url 'breach_detail' b.pk %}">{{ b.trainer }}: {{ b.what }}</a><small>{{ b.get_status_display }}</small></li>{% endfor %}</ul>{% endif %}
+{% if attempts %}<h2>Check-in tries</h2>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Trainer</th><th>Action</th><th>Result</th><th>Distance from campus</th></tr></thead><tbody>
+{% for a in attempts %}<tr><td>{{ a.at|date:"H:i:s" }}</td><td>{{ a.trainer }}</td><td>{{ a.get_action_display }}</td><td>{{ a.get_result_display }}</td><td>{% if a.distance_m is not None %}{{ a.distance_m }} m{% else %}Not checked{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

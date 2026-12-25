@@ -1,0 +1,15 @@
+{% extends "ops/base.html" %}
+{% block title %}My breaches{% endblock %}
+{% block content %}
+<h1>My breaches</h1>
+{% include "ops/_pilot.html" %}
+<p>The first breach in a month is a warning. Each later one can cost half a day's or one day's pay.</p>
+{% for b in page %}
+<div class="card"><h3>{{ b.what }}</h3><p>{{ b.session.subject }}, {{ b.session.batch.project.college }}, {{ b.class_starts_at|date:"j F Y, g:i A" }}</p>
+<p>Result: <strong>{{ b.consequence }}</strong> <span class="tag">{{ b.get_status_display }}</span></p>
+{% if b.dispute_reason %}<p><small>You said: {{ b.dispute_reason }}</small></p>{% endif %}
+{% if b.decision_note or b.cancel_cause %}<p><small>Decision: {{ b.get_cancel_cause_display }} {{ b.decision_note }}</small></p>{% endif %}
+{% if b.can_dispute %}<p><a href="{% url 'my_dispute' b.pk %}">Dispute this</a> before {{ b.dispute_until|date:"j F, g:i A" }}</p>{% endif %}</div>
+{% empty %}<p class="empty">You have no breaches.</p>{% endfor %}
+{% include "ops/_pager.html" %}
+{% endblock %}

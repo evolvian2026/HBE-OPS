@@ -1,10 +1,12 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
 from ops import importer, samples
-from ops.models import ImportRun, User
+from ops.models import Batch, ClassSession, College, ImportRun, Project, User
 
 PASSWORD = "demo-pass-2027"
 STAFF = [
@@ -37,5 +39,31 @@ class Command(BaseCommand):
         trainer = User.objects.get(trainer_code="T001")
         trainer.set_password(PASSWORD)
         trainer.save()
-        logins = [email for email, _, _ in STAFF] + [trainer.email]
+        demo = self.add_live_class()
+        logins = [email for email, _, _ in STAFF] + [trainer.email, demo.email]
         self.stdout.write(f"Logins: {', '.join(logins)}\nPassword: {PASSWORD}")
+
+    def add_live_class(self):
+        """A class starting in 10 minutes with no campus location, to try check-in anywhere."""
+        now = timezone.now().replace(second=0, microsecond=0)
+        today = timezone.localdate()
+        college = College.objects.create(name="Demo College")
+        project = Project.objects.create(
+            college=college, code="DEMO-01", name="Check-in Demo",
+            start_date=today - timedelta(days=7), end_date=today + timedelta(days=90),
+        )
+        batch = Batch.objects.create(
+            project=project, name="Demo Batch", rep_name="Demo Rep", rep_phone="+919000000199"
+        )
+        trainer = User(
+            email="demo-trainer@example.com", full_name="Demo Trainer", role=User.Role.TRAINER,
+            trainer_code="DEMO", phone="+919000000299",
+        )
+        trainer.set_password(PASSWORD)
+        trainer.save()
+        for start in (now - timedelta(days=1), now + timedelta(minutes=10)):
+            ClassSession.objects.create(
+                batch=batch, trainer=trainer, subject="Demo Class", venue="Room 1", starts_at=start,
+                ends_at=start + timedelta(hours=1), assigned_at=now - timedelta(days=2),
+            )
+        return trainer

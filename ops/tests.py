@@ -262,7 +262,7 @@ class WebTests(Base):
 
     def test_edit_and_cancel_class(self):
         self.client.force_login(self.central)
-        session = ClassSession.objects.filter(trainer=self.trainer).first()
+        session = ClassSession.objects.filter(trainer=self.trainer).last()
         url = reverse("session_edit", args=[session.pk])
         busy = User.objects.get(trainer_code="T002")
         response = self.client.post(url, self.session_data(session, trainer=busy.pk))

@@ -56,3 +56,8 @@ header button.link { color: #fff; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 1rem 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .pager { text-align: center; }
+.todo .urgent { border-left: 4px solid var(--bad); }
+.code { font-family: ui-monospace, monospace; letter-spacing: .1em; }
+.big { font-size: 2.5rem; font-weight: 700; margin: .25rem 0; }
+.panel h2 { margin-top: 0; }
+textarea { width: 100%; font: inherit; padding: .5rem .6rem; border: 1px solid #aab4be; border-radius: 5px; }

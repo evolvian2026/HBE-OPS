@@ -1,0 +1,12 @@
+{% extends "ops/base.html" %}
+{% block title %}Breaches{% endblock %}
+{% block content %}
+<h1>Breaches</h1>
+{% include "ops/_pilot.html" %}
+<form class="filters"><input type="search" name="q" value="{{ query }}" placeholder="Trainer name or code" aria-label="Trainer name or code"><select name="status" aria-label="Status">{% for value, label in choices %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Show</button></form>
+<div class="scroll"><table><thead><tr><th>Class</th><th>Trainer</th><th>What happened</th><th>Result</th><th>Status</th></tr></thead><tbody>
+{% for b in page %}<tr><td class="nowrap">{{ b.class_starts_at|date:"j M Y, H:i" }}<br><small>{{ b.session.batch }}</small></td><td>{{ b.trainer }}</td><td><a href="{% url 'breach_detail' b.pk %}">{{ b.what }}</a></td><td>{{ b.consequence }}</td><td><span class="tag{% if b.status == 'disputed' %} bad{% endif %}">{{ b.get_status_display }}</span></td></tr>
+{% empty %}<tr><td colspan="5">No breaches here.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "ops/_pager.html" %}
+{% endblock %}
