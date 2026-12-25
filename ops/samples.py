@@ -7,8 +7,8 @@ Kind = ImportRun.Kind
 FIRST = ["Aarav", "Diya", "Kabir", "Meera", "Rohan", "Isha", "Arjun", "Tara", "Vivaan", "Naina"]
 LAST = ["Sample", "Example", "Demo", "Test"]
 PROJECTS = [
-    ("CU-APT-01", "Aptitude Training", "Chitkara University"),
-    ("LPU-TECH-01", "Technical Training", "LPU"),
+    ("NU-APT-01", "Aptitude Training", "North Sample University"),
+    ("SU-TECH-01", "Technical Training", "South Sample University"),
 ]
 BATCHES = ["Batch A", "Batch B"]
 SUBJECTS = ["Quantitative Aptitude", "Verbal Ability", "Python", "Data Structures"]

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>New viva · HBE Ops</title>
+<link rel="stylesheet" href="../../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../../admin/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../../admin/projects/index.html">Projects</a>
+    <a href="../../../admin/timetable/index.html">Timetable</a>
+    <a href="../../../admin/breaches/index.html">Breaches</a>
+    <a href="../../../admin/vivas/index.html">Vivas</a>
+    <a href="../../../admin/trainers/index.html">Trainers</a>
+    <a href="../../../admin/colleges/index.html">Colleges</a>
+    <a href="../../../admin/import/index.html">Import</a>
+    
+    <a href="../../../admin/content/index.html">Content</a>
+    
+    
+    <a href="../../../admin/staff/index.html">Staff</a>
+    <a href="../../../admin/activity/index.html">Activity</a>
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <span class="who">Demo Admin</span> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<h1>New viva</h1><p>Marks are due on the day of the viva.</p>
+<form method="post" class="panel"><input type="hidden" name="csrfmiddlewaretoken" value="">
+
+
+<div class="field">
+  <label for="id_batch">Batch:</label>
+  <select name="batch" required id="id_batch">
+  <option value="" selected>---------</option>
+
+  <option value="5">DEMO-01 / Demo Batch</option>
+
+  <option value="1">NU-APT-01 / Batch A</option>
+
+  <option value="2">NU-APT-01 / Batch B</option>
+
+  <option value="3">SU-TECH-01 / Batch A</option>
+
+  <option value="4">SU-TECH-01 / Batch B</option>
+
+</select>
+  
+  
+</div>
+
+<div class="field">
+  <label for="id_title">Title:</label>
+  <input type="text" name="title" maxlength="150" required id="id_title">
+  
+  
+</div>
+
+<div class="field">
+  <label for="id_date">Date:</label>
+  <input type="date" name="date" required id="id_date">
+  
+  
+</div>
+
+<div class="field">
+  <label for="id_trainer">Examiner:</label>
+  <select name="trainer" required id="id_trainer">
+  <option value="" selected>---------</option>
+
+  <option value="9">Demo Trainer</option>
+
+  <option value="5">Trainer 1 Sample</option>
+
+  <option value="6">Trainer 2 Sample</option>
+
+  <option value="7">Trainer 3 Sample</option>
+
+  <option value="8">Trainer 4 Sample</option>
+
+</select>
+  
+  
+</div>
+
+<div class="field">
+  <label for="id_rubric">Rubric:</label>
+  <select name="rubric" required id="id_rubric">
+  <option value="" selected>---------</option>
+
+  <option value="1">Sample project viva</option>
+
+</select>
+  
+  
+</div>
+
+<button>Save</button></form>
+
+</main>
+</body>
+</html>

@@ -65,13 +65,13 @@ class ImportTests(Base):
         self.assertEqual(Student.objects.count(), 0)
 
     def test_numeric_roll_and_phone_cells(self):
-        report = load(Kind.STUDENTS, [("CU-APT-01", "batch a", 12345.0, "A B", "", 9876543210)])
+        report = load(Kind.STUDENTS, [("NU-APT-01", "batch a", 12345.0, "A B", "", 9876543210)])
         self.assertTrue(report.ok, report.errors)
         student = Student.objects.get(roll_no="12345")
         self.assertEqual(student.phone, "+919876543210")
 
     def test_alternative_headings_and_csv(self):
-        data = "Roll Number,Student Name,Project Code,Section\nx 1,A B,cu-apt-01,Batch A\n".encode("utf-8-sig")
+        data = "Roll Number,Student Name,Project Code,Section\nx 1,A B,nu-apt-01,Batch A\n".encode("utf-8-sig")
         rows = importer.read_file(Kind.STUDENTS, "s.csv", data)
         self.assertTrue(importer.apply(Kind.STUDENTS, rows).ok)
         self.assertTrue(Student.objects.filter(roll_no="X1").exists())
@@ -86,22 +86,22 @@ class ImportTests(Base):
                 importer.read_file(Kind.STUDENTS, name, data)
 
     def test_empty_optional_cell_keeps_stored_contact(self):
-        student = Student.objects.get(roll_no="CU27001")
-        report = load(Kind.STUDENTS, [("CU-APT-01", "Batch A", "CU27001", "New Name", "", "")])
+        student = Student.objects.get(roll_no="NU27001")
+        report = load(Kind.STUDENTS, [("NU-APT-01", "Batch A", "NU27001", "New Name", "", "")])
         self.assertEqual(report.updated, 1)
         updated = Student.objects.get(pk=student.pk)
         self.assertEqual((updated.name, updated.email), ("New Name", student.email))
 
     def test_same_student_in_two_batches(self):
-        rows = [("CU-APT-01", b, "Z9", "A B", "", "") for b in samples.BATCHES]
+        rows = [("NU-APT-01", b, "Z9", "A B", "", "") for b in samples.BATCHES]
         self.assertEqual(load(Kind.STUDENTS, rows).new, 1)
         self.assertEqual(Student.objects.get(roll_no="Z9").batches.count(), 2)
-        rows[1] = ("CU-APT-01", "Batch B", "Z8", "A B", "", "")
-        rows.append(("CU-APT-01", "Batch A", "Z8", "Someone Else", "", ""))
+        rows[1] = ("NU-APT-01", "Batch B", "Z8", "A B", "", "")
+        rows.append(("NU-APT-01", "Batch A", "Z8", "Someone Else", "", ""))
         self.assertIn("different details", self.messages_for(Kind.STUDENTS, rows)[0])
 
     def test_same_roll_number_in_two_colleges(self):
-        rows = [(code, "Batch A", "SAME1", "A B", "", "") for code in ("CU-APT-01", "LPU-TECH-01")]
+        rows = [(code, "Batch A", "SAME1", "A B", "", "") for code in ("NU-APT-01", "SU-TECH-01")]
         self.assertEqual(load(Kind.STUDENTS, rows).new, 2)
 
     def test_trainer_cannot_take_a_staff_email(self):
@@ -120,7 +120,7 @@ class ImportTests(Base):
         other = ["P1", "Two", "New College", "B2", "Rep", "9876543210", d, d]
         self.assertIn("different name", self.messages_for(Kind.PROJECTS, [row, other])[0])
         self.assertFalse(College.objects.filter(name="New College").exists())
-        moved = ["CU-APT-01", "Aptitude Training", "LPU", "Batch A", "Rep", "9876543210", d, d]
+        moved = ["NU-APT-01", "Aptitude Training", "South Sample University", "Batch A", "Rep", "9876543210", d, d]
         self.assertIn("already belongs", self.messages_for(Kind.PROJECTS, [moved])[0])
         report = load(Kind.PROJECTS, [row])
         self.assertTrue(report.ok)
@@ -128,10 +128,10 @@ class ImportTests(Base):
 
     def test_timetable_clashes(self):
         day = self.today + timedelta(days=60)
-        base = ["CU-APT-01", "Batch A", day, "9:00 AM", "11:00 AM", "S", "T001", "R1"]
-        same_trainer = ["LPU-TECH-01", "Batch A", day, "10:00", "12:00", "S", "T001", "R2"]
-        same_batch = ["CU-APT-01", "Batch A", day, "10:30", "12:00", "S", "T002", "R1"]
-        next_class = ["CU-APT-01", "Batch A", day, "11:00", "12:00", "S", "T001", "R1"]
+        base = ["NU-APT-01", "Batch A", day, "9:00 AM", "11:00 AM", "S", "T001", "R1"]
+        same_trainer = ["SU-TECH-01", "Batch A", day, "10:00", "12:00", "S", "T001", "R2"]
+        same_batch = ["NU-APT-01", "Batch A", day, "10:30", "12:00", "S", "T002", "R1"]
+        next_class = ["NU-APT-01", "Batch A", day, "11:00", "12:00", "S", "T001", "R1"]
         self.assertEqual(len(self.messages_for(Kind.TIMETABLE, [base, same_trainer])), 1)
         self.assertEqual(len(self.messages_for(Kind.TIMETABLE, [base, same_batch])), 1)
         self.assertEqual(self.messages_for(Kind.TIMETABLE, [base, next_class]), [])
@@ -139,7 +139,7 @@ class ImportTests(Base):
 
     def test_timetable_reassigns_trainer(self):
         day = self.today + timedelta(days=60)
-        row = ["CU-APT-01", "Batch A", day, "09:00", "11:00", "S", "T001", "R1"]
+        row = ["NU-APT-01", "Batch A", day, "09:00", "11:00", "S", "T001", "R1"]
         load(Kind.TIMETABLE, [row])
         row[6] = "T002"
         self.assertEqual(load(Kind.TIMETABLE, [row]).updated, 1)
@@ -148,8 +148,8 @@ class ImportTests(Base):
     def test_timetable_outside_project_or_backwards(self):
         far = self.today + timedelta(days=400)
         rows = [
-            ["CU-APT-01", "Batch A", far, "09:00", "11:00", "S", "T001", "R1"],
-            ["CU-APT-01", "Batch A", self.today, "11:00", "09:00", "S", "T001", "R1"],
+            ["NU-APT-01", "Batch A", far, "09:00", "11:00", "S", "T001", "R1"],
+            ["NU-APT-01", "Batch A", self.today, "11:00", "09:00", "S", "T001", "R1"],
         ]
         self.assertEqual(len(self.messages_for(Kind.TIMETABLE, rows)), 2)
 
@@ -169,7 +169,7 @@ class WebTests(Base):
 
     def test_import_through_the_pages(self):
         self.client.force_login(self.central)
-        data = importer.build_workbook(Kind.STUDENTS, [("CU-APT-01", "Batch A", "W1", "Web One", "", "")])
+        data = importer.build_workbook(Kind.STUDENTS, [("NU-APT-01", "Batch A", "W1", "Web One", "", "")])
         response = self.upload(Kind.STUDENTS, data)
         run = ImportRun.objects.get()
         self.assertContains(self.client.get(response.url), "1 new")
@@ -214,11 +214,11 @@ class WebTests(Base):
 
     def test_trainer_sees_only_own_batches_without_contacts(self):
         self.client.force_login(self.trainer)
-        own = Batch.objects.get(project__code="CU-APT-01", name="Batch A")
-        other = Batch.objects.get(project__code="LPU-TECH-01", name="Batch A")
+        own = Batch.objects.get(project__code="NU-APT-01", name="Batch A")
+        other = Batch.objects.get(project__code="SU-TECH-01", name="Batch A")
         response = self.client.get(reverse("my_batch", args=[own.pk]))
-        self.assertContains(response, "CU27001")
-        self.assertNotContains(response, "cu27001@example.com")
+        self.assertContains(response, "NU27001")
+        self.assertNotContains(response, "nu27001@example.com")
         self.assertEqual(self.client.get(reverse("my_batch", args=[other.pk])).status_code, 404)
 
     def test_login_link_sets_password_once(self):
@@ -276,13 +276,13 @@ class WebTests(Base):
 
     def test_edit_student(self):
         self.client.force_login(self.central)
-        student = Student.objects.get(roll_no="CU27001")
+        student = Student.objects.get(roll_no="NU27001")
         url = reverse("student_edit", args=[student.pk])
-        data = {"roll_no": "CU27002", "name": "Fixed", "batches": [student.batches.first().pk]}
+        data = {"roll_no": "NU27002", "name": "Fixed", "batches": [student.batches.first().pk]}
         self.assertContains(self.client.post(url, data), "Another student")
-        self.client.post(url, data | {"roll_no": "cu27999"})
+        self.client.post(url, data | {"roll_no": "nu27999"})
         student.refresh_from_db()
-        self.assertEqual((student.roll_no, student.name), ("CU27999", "Fixed"))
+        self.assertEqual((student.roll_no, student.name), ("NU27999", "Fixed"))
 
     def test_add_staff(self):
         self.client.force_login(self.admin)

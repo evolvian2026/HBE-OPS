@@ -119,3 +119,12 @@ The proxy must set `X-Forwarded-Proto` itself and discard any value sent by the 
 ```bash
 DEBUG=1 python manage.py test --parallel
 ```
+
+## Preview on GitHub Pages
+
+`docs/` is a click-through preview with made-up data. GitHub Pages serves only fixed files, so it cannot
+run the app itself. Rebuild it after changing screens:
+
+```bash
+DEBUG=1 python tools/build_preview.py
+```

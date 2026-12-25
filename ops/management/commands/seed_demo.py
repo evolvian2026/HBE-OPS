@@ -15,8 +15,8 @@ PASSWORD = "demo-pass-2027"
 STAFF = [
     ("admin@example.com", "Demo Admin", User.Role.ADMIN),
     ("central@example.com", "Demo Central Team", User.Role.CENTRAL),
-    ("reviewer1@example.com", "Anoop Dobhal", User.Role.REVIEWER),
-    ("reviewer2@example.com", "Rajendra Kumar", User.Role.REVIEWER),
+    ("reviewer1@example.com", "Reviewer One Sample", User.Role.REVIEWER),
+    ("reviewer2@example.com", "Reviewer Two Sample", User.Role.REVIEWER),
 ]
 
 

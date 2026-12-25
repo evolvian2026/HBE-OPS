@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>New blueprint · HBE Ops</title>
+<link rel="stylesheet" href="../../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../../admin/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../../admin/projects/index.html">Projects</a>
+    <a href="../../../admin/timetable/index.html">Timetable</a>
+    <a href="../../../admin/breaches/index.html">Breaches</a>
+    <a href="../../../admin/vivas/index.html">Vivas</a>
+    <a href="../../../admin/trainers/index.html">Trainers</a>
+    <a href="../../../admin/colleges/index.html">Colleges</a>
+    <a href="../../../admin/import/index.html">Import</a>
+    
+    <a href="../../../admin/content/index.html">Content</a>
+    
+    
+    <a href="../../../admin/staff/index.html">Staff</a>
+    <a href="../../../admin/activity/index.html">Activity</a>
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <span class="who">Demo Admin</span> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<h1>New blueprint</h1>
+<form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+<div class="panel"><div class="field"><label for="id_name">Name:</label><input type="text" name="name" maxlength="120" required id="id_name"></div><div class="field"><label for="id_subject">Subject:</label><input type="text" name="subject" maxlength="150" required id="id_subject"></div></div>
+<h2>Questions</h2>
+<p>One row for each kind of question, such as 5 easy multiple choice questions on Percentages. Leave unused rows empty.</p>
+<input type="hidden" name="rows-TOTAL_FORMS" value="8" id="id_rows-TOTAL_FORMS"><input type="hidden" name="rows-INITIAL_FORMS" value="0" id="id_rows-INITIAL_FORMS"><input type="hidden" name="rows-MIN_NUM_FORMS" value="0" id="id_rows-MIN_NUM_FORMS"><input type="hidden" name="rows-MAX_NUM_FORMS" value="30" id="id_rows-MAX_NUM_FORMS">
+<div class="scroll"><table><thead><tr><th>Topic</th><th>Difficulty</th><th>Type</th><th>How many</th><th>Marks each</th><th>Remove</th></tr></thead><tbody>
+<tr><td><input type="hidden" name="rows-0-id" id="id_rows-0-id"><input type="text" name="rows-0-topic" maxlength="120" id="id_rows-0-topic"></td><td><select name="rows-0-difficulty" id="id_rows-0-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-0-kind" id="id_rows-0-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-0-count" min="0" max="200" id="id_rows-0-count"></td><td><input type="number" name="rows-0-marks" min="0" max="100" id="id_rows-0-marks"></td><td></td></tr><tr><td><input type="hidden" name="rows-1-id" id="id_rows-1-id"><input type="text" name="rows-1-topic" maxlength="120" id="id_rows-1-topic"></td><td><select name="rows-1-difficulty" id="id_rows-1-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-1-kind" id="id_rows-1-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-1-count" min="0" max="200" id="id_rows-1-count"></td><td><input type="number" name="rows-1-marks" min="0" max="100" id="id_rows-1-marks"></td><td></td></tr><tr><td><input type="hidden" name="rows-2-id" id="id_rows-2-id"><input type="text" name="rows-2-topic" maxlength="120" id="id_rows-2-topic"></td><td><select name="rows-2-difficulty" id="id_rows-2-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-2-kind" id="id_rows-2-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-2-count" min="0" max="200" id="id_rows-2-count"></td><td><input type="number" name="rows-2-marks" min="0" max="100" id="id_rows-2-marks"></td><td></td></tr><tr><td><input type="hidden" name="rows-3-id" id="id_rows-3-id"><input type="text" name="rows-3-topic" maxlength="120" id="id_rows-3-topic"></td><td><select name="rows-3-difficulty" id="id_rows-3-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-3-kind" id="id_rows-3-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-3-count" min="0" max="200" id="id_rows-3-count"></td><td><input type="number" name="rows-3-marks" min="0" max="100" id="id_rows-3-marks"></td><td></td></tr><tr><td><input type="hidden" name="rows-4-id" id="id_rows-4-id"><input type="text" name="rows-4-topic" maxlength="120" id="id_rows-4-topic"></td><td><select name="rows-4-difficulty" id="id_rows-4-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-4-kind" id="id_rows-4-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-4-count" min="0" max="200" id="id_rows-4-count"></td><td><input type="number" name="rows-4-marks" min="0" max="100" id="id_rows-4-marks"></td><td></td></tr><tr><td><input type="hidden" name="rows-5-id" id="id_rows-5-id"><input type="text" name="rows-5-topic" maxlength="120" id="id_rows-5-topic"></td><td><select name="rows-5-difficulty" id="id_rows-5-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-5-kind" id="id_rows-5-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-5-count" min="0" max="200" id="id_rows-5-count"></td><td><input type="number" name="rows-5-marks" min="0" max="100" id="id_rows-5-marks"></td><td></td></tr><tr><td><input type="hidden" name="rows-6-id" id="id_rows-6-id"><input type="text" name="rows-6-topic" maxlength="120" id="id_rows-6-topic"></td><td><select name="rows-6-difficulty" id="id_rows-6-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-6-kind" id="id_rows-6-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-6-count" min="0" max="200" id="id_rows-6-count"></td><td><input type="number" name="rows-6-marks" min="0" max="100" id="id_rows-6-marks"></td><td></td></tr><tr><td><input type="hidden" name="rows-7-id" id="id_rows-7-id"><input type="text" name="rows-7-topic" maxlength="120" id="id_rows-7-topic"></td><td><select name="rows-7-difficulty" id="id_rows-7-difficulty">
+  <option value="" selected>---------</option>
+
+  <option value="easy">Easy</option>
+
+  <option value="medium">Medium</option>
+
+  <option value="hard">Hard</option>
+
+</select></td><td><select name="rows-7-kind" id="id_rows-7-kind">
+  <option value="" selected>---------</option>
+
+  <option value="mcq">Multiple choice</option>
+
+  <option value="descriptive">Descriptive</option>
+
+</select></td><td><input type="number" name="rows-7-count" min="0" max="200" id="id_rows-7-count"></td><td><input type="number" name="rows-7-marks" min="0" max="100" id="id_rows-7-marks"></td><td></td></tr>
+</tbody></table></div>
+<p><button>Save</button></p></form>
+
+</main>
+</body>
+</html>

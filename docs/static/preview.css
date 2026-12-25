@@ -1,0 +1,5 @@
+.preview-bar { margin: 0; padding: .4rem 1rem; background: #fdf1d6; color: #6b4a00; font-size: .9rem; }
+#preview-note { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; max-width: 30rem; margin: 0 auto; padding: .8rem 1rem; border-radius: 6px; background: #1d2733; color: #fff; }
+.role { display: block; text-decoration: none; color: inherit; }
+.role h2 { margin: 0; color: var(--brand); }
+@media print { .preview-bar { display: none; } }

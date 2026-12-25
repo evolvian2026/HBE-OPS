@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>Import · HBE Ops</title>
+<link rel="stylesheet" href="../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../admin/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../admin/projects/index.html">Projects</a>
+    <a href="../../admin/timetable/index.html">Timetable</a>
+    <a href="../../admin/breaches/index.html">Breaches</a>
+    <a href="../../admin/vivas/index.html">Vivas</a>
+    <a href="../../admin/trainers/index.html">Trainers</a>
+    <a href="../../admin/colleges/index.html">Colleges</a>
+    <a href="../../admin/import/index.html">Import</a>
+    
+    <a href="../../admin/content/index.html">Content</a>
+    
+    
+    <a href="../../admin/staff/index.html">Staff</a>
+    <a href="../../admin/activity/index.html">Activity</a>
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <span class="who">Demo Admin</span> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<h1>Import spreadsheets</h1>
+<p>Every row is checked first. Nothing is saved until you confirm, and a file with errors cannot be imported.</p>
+<form method="post" enctype="multipart/form-data" class="panel"><input type="hidden" name="csrfmiddlewaretoken" value="">
+
+
+<div class="field">
+  <label for="id_kind">What are you importing?</label>
+  <select name="kind" id="id_kind">
+  <option value="projects">Projects and batches</option>
+
+  <option value="trainers">Trainers</option>
+
+  <option value="students">Students</option>
+
+  <option value="timetable">Timetable</option>
+
+</select>
+  
+  
+</div>
+
+<div class="field">
+  <label for="id_file">Spreadsheet (.xlsx or .csv):</label>
+  <input type="file" name="file" required id="id_file">
+  
+  
+</div>
+
+<button>Check file</button></form>
+<h2>Files, in the order to import them</h2>
+<div class="grid">
+
+<div class="card"><h3>1. Projects and batches</h3>
+<p><small>Project Code, Project Name, College, Batch, Class Rep Name, Class Rep Phone, Start Date, End Date</small></p>
+<p><a href="#" data-preview-off>Blank template</a> · <a href="#" data-preview-off>Sample file</a></p></div>
+
+<div class="card"><h3>2. Trainers</h3>
+<p><small>Trainer Code, Name, Email, Phone, Subjects (optional)</small></p>
+<p><a href="#" data-preview-off>Blank template</a> · <a href="#" data-preview-off>Sample file</a></p></div>
+
+<div class="card"><h3>3. Students</h3>
+<p><small>Project Code, Batch, Roll No, Name, Email (optional), Phone (optional)</small></p>
+<p><a href="#" data-preview-off>Blank template</a> · <a href="#" data-preview-off>Sample file</a> · <a href="#" data-preview-off>Sample with errors</a></p></div>
+
+<div class="card"><h3>4. Timetable</h3>
+<p><small>Project Code, Batch, Date, Start Time, End Time, Subject, Trainer Code, Venue</small></p>
+<p><a href="#" data-preview-off>Blank template</a> · <a href="#" data-preview-off>Sample file</a></p></div>
+
+</div>
+
+
+</main>
+</body>
+</html>

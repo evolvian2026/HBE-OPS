@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>Demo College · HBE Ops</title>
+<link rel="stylesheet" href="../../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../../central/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../../central/projects/index.html">Projects</a>
+    <a href="../../../central/timetable/index.html">Timetable</a>
+    <a href="../../../central/breaches/index.html">Breaches</a>
+    <a href="../../../central/vivas/index.html">Vivas</a>
+    <a href="../../../central/trainers/index.html">Trainers</a>
+    <a href="../../../central/colleges/index.html">Colleges</a>
+    <a href="../../../central/import/index.html">Import</a>
+    
+    <a href="../../../central/content/index.html">Content</a>
+    
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <span class="who">Demo Central Team</span> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<h1>Demo College</h1><p>Campus location for check-in</p>
+<form method="post" class="panel"><input type="hidden" name="csrfmiddlewaretoken" value="">
+
+
+<div class="field">
+  <label for="id_coordinates">Coordinates:</label>
+  <input type="text" name="coordinates" aria-describedby="id_coordinates_helptext" id="id_coordinates">
+  <small>In Google Maps, right-click the campus and click the two numbers to copy them. Leave empty to check in with codes only.</small>
+  
+</div>
+
+<div class="field">
+  <label for="id_radius_m">Allowed distance in metres:</label>
+  <input type="number" name="radius_m" value="1000" min="0" required aria-describedby="id_radius_m_helptext" id="id_radius_m">
+  <small>How far from that point a trainer may check in.</small>
+  
+</div>
+
+<button>Save</button></form>
+
+</main>
+</body>
+</html>

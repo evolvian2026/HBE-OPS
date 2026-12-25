@@ -39,7 +39,7 @@ class Column:
 
 COLUMNS = {
     Kind.PROJECTS: [
-        Column("project_code", "Project Code", "Short unique code, e.g. LPU-APT-01", max_length=30),
+        Column("project_code", "Project Code", "Short unique code, e.g. NU-APT-01", max_length=30),
         Column("project_name", "Project Name", "e.g. Aptitude Training 2027", max_length=200),
         Column("college", "College", "Spell it the same way every time", aliases=("university", "college name"), max_length=200),
         Column("batch", "Batch", "One row for each batch", aliases=("batch name", "section"), max_length=80),
