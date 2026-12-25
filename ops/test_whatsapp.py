@@ -215,8 +215,8 @@ class ConsentTests(MessageBase):
         User.objects.filter(pk=self.other.pk).update(whatsapp_number="")
         self.assertContains(self.client.get(reverse("messages")), "Test mode")
         page = self.client.get(reverse("messages"), {"show": "people"})
-        self.assertContains(page, "t2")
-        self.assertNotContains(page, "t1")
+        self.assertContains(page, "<td>t2</td>")
+        self.assertNotContains(page, "<td>t1</td>")
 
     def test_texts_follow_metas_rules(self):
         for name, (body, sample) in whatsapp.TEMPLATES.items():
