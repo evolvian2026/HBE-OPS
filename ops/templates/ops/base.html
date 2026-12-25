@@ -22,6 +22,7 @@
     <a href="{% url 'colleges' %}">Colleges</a>
     <a href="{% url 'imports' %}">Import</a>
     {% endif %}
+    <a href="{% url 'papers' %}">Content</a>
     {% if user.role == "trainer" %}<a href="{% url 'my_breaches' %}">My breaches</a>{% endif %}
     {% if user.is_platform_admin %}
     <a href="{% url 'staff' %}">Staff</a>

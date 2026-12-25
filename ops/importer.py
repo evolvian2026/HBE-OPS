@@ -113,9 +113,18 @@ class Report:
 # --- Reading -----------------------------------------------------------------
 
 
-def _cell_text(value):
+# Stands for a date or time cell when the caller wanted free text.
+DATE_MARK = "\x00date"
+
+
+def _cell_text(value, keep_lines=False):
     if value is None:
         return ""
+    if keep_lines:
+        if isinstance(value, (date, time)):
+            return DATE_MARK
+        if isinstance(value, str):
+            return value.replace("\x00", "").replace("\r\n", "\n").strip()
     if isinstance(value, datetime):
         return value.strftime("%Y-%m-%d" if value.time() == time(0) else "%Y-%m-%d %H:%M")
     if isinstance(value, date):
@@ -131,7 +140,7 @@ def _heading(text):
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
-def _xlsx_rows(data):
+def _xlsx_rows(data, keep_lines):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             if sum(i.file_size for i in archive.infolist()) > MAX_UNZIPPED:
@@ -141,37 +150,40 @@ def _xlsx_rows(data):
         # Some programs save a wrong sheet size, which would hide rows.
         sheet.reset_dimensions()
         for row in sheet.iter_rows(values_only=True):
-            yield [_cell_text(v) for v in row]
+            yield [_cell_text(v, keep_lines) for v in row]
     except FileProblem:
         raise
     except Exception as exc:  # openpyxl raises many types for damaged files
         raise FileProblem("This file could not be opened. Save it again as .xlsx and retry.") from exc
 
 
-def _csv_rows(data):
+def _csv_rows(data, keep_lines):
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = data.decode("cp1252", errors="replace")
     try:
         for row in csv.reader(io.StringIO(text, newline="")):
-            yield [_cell_text(v) for v in row]
+            yield [_cell_text(v, keep_lines) for v in row]
     except csv.Error as exc:
         raise FileProblem("This CSV file could not be read.") from exc
 
 
 def read_file(kind, name, data):
+    return read_rows(COLUMNS[kind], name, data)
+
+
+def read_rows(columns, name, data, keep_lines=False):
     """Return [{"_row": spreadsheet row number, column key: text, ...}, ...]."""
     if len(data) > MAX_BYTES:
         raise FileProblem("The file is larger than 5 MB. Split it into smaller files.")
     if name.lower().endswith(".xlsx"):
-        source = _xlsx_rows(data)
+        source = _xlsx_rows(data, keep_lines)
     elif name.lower().endswith(".csv"):
-        source = _csv_rows(data)
+        source = _csv_rows(data, keep_lines)
     else:
         raise FileProblem("Upload an .xlsx or .csv file.")
 
-    columns = COLUMNS[kind]
     positions, rows = None, []
     for number, cells in enumerate(source, start=1):
         if not any(cells):

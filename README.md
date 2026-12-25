@@ -3,9 +3,10 @@
 Operations platform for training projects at universities and colleges.
 
 **Built so far:** logins and roles; checked import of projects, trainers, students and timetables;
-timetable editing; activity log; class check-in and check-out; alerts; breaches and disputes; viva marks.
+timetable editing; activity log; class check-in and check-out; alerts; breaches and disputes; viva marks;
+exam and practice content with review.
 
-**Next:** content review, dashboard, WhatsApp alerts.
+**Next:** dashboard, WhatsApp alerts.
 
 ## Try it on a computer
 
@@ -29,7 +30,7 @@ Open http://localhost:8000. `seed_demo` prints the demo logins; all its data is 
 |---|---|
 | Admin | Everything, including staff accounts and the activity log |
 | Central team | Projects, students, timetable, trainers, imports |
-| Content reviewer | Content review (not built yet) |
+| Content reviewer | Reviews exam papers and practice sets; can also be asked to write them |
 | Trainer | Own classes, and names and roll numbers in the batches they teach |
 
 There are no default passwords. Admin or the central team creates a one-time login link for each person.
@@ -73,6 +74,23 @@ The limits are constants at the top of `ops/viva.py`.
   Locking then needs an explanation.
 - Locked marks change only through a request that a second person approves. The original is kept.
 - Printing and Excel download work only for locked marks.
+
+## Content rules
+
+The limits are constants at the top of `ops/content.py`.
+
+- A blueprint fixes each question's topic, difficulty, type and marks. Authors fill in the questions on
+  screen or in an Excel file that already lists them.
+- Exam papers are due 7 days before the exam, practice sets 3 days before use.
+- A paper cannot be submitted with an empty question, a missing answer, repeated options or a
+  question repeated within it.
+- Every exam paper is reviewed. So are a random 20% of practice sets, and any practice set that was
+  flagged, for example because a question was used before. Other practice sets are approved automatically.
+- Reviewers and admin can review, but nobody can review a paper containing questions they wrote.
+- Before approval, exam questions are visible only to the author, reviewers and admin.
+- Only approved content can be printed or released. Released practice sets appear for trainers who
+  teach in that project; released exam papers do not.
+- Content is text only. Pictures and charts are not supported.
 
 ## Live server
 

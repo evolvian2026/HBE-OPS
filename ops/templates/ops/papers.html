@@ -1,0 +1,12 @@
+{% extends "ops/base.html" %}
+{% block title %}Content{% endblock %}
+{% block content %}
+<h1>Content</h1>
+<p class="actions"><a href="{% url 'paper_new' %}">New content</a> <a href="{% url 'blueprints' %}">Blueprints</a></p>
+<form class="filters"><select name="status" aria-label="Status"><option value="">All</option>{% for value, label in choices %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Show</button></form>
+<div class="scroll"><table><thead><tr><th>Needed on</th><th>Content</th><th>Author</th><th>Submit by</th><th>Status</th></tr></thead><tbody>
+{% for p in page %}<tr><td class="nowrap">{{ p.needed_on|date:"j M Y" }}</td><td><a href="{% url 'paper_detail' p.pk %}">{{ p.title }}</a><br><small>{{ p.get_kind_display }}, {{ p.project.college }}, {{ p.project.code }}</small></td><td>{{ p.author }}</td><td class="nowrap">{{ p.due_on|date:"j M Y" }}</td><td>{% include "ops/_paper_status.html" %}</td></tr>
+{% empty %}<tr><td colspan="5">No content here.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "ops/_pager.html" %}
+{% endblock %}

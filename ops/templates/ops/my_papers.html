@@ -1,0 +1,14 @@
+{% extends "ops/base.html" %}
+{% block title %}Content{% endblock %}
+{% block content %}
+<h1>Content</h1>
+{% if user.role == "reviewer" %}<h2>To review ({{ queue|length }})</h2>
+{% for p in queue %}<div class="card"><p class="time">Needed on {{ p.needed_on|date:"l, j F" }}</p><h3>{{ p.title }}</h3><p>{{ p.get_kind_display }}, {{ p.blueprint.subject }}, {{ p.project.college }}<br>Written by {{ p.author }}{% if p.reviewer %}, being reviewed by {{ p.reviewer }}{% endif %}</p><a href="{% url 'paper_detail' p.pk %}">Open</a></div>
+{% empty %}<p class="empty">Nothing to review.</p>{% endfor %}{% endif %}
+{% if mine or user.role == "trainer" %}<h2>Written by me</h2>
+{% for p in mine %}<div class="card"><p>{% include "ops/_paper_status.html" %}</p><h3>{{ p.title }}</h3><p>{{ p.get_kind_display }}, {{ p.project.college }}. Submit by {{ p.due_on|date:"j F" }}.</p><a href="{% url 'paper_detail' p.pk %}">Open</a></div>
+{% empty %}<p class="empty">You have not been asked to write anything.</p>{% endfor %}{% endif %}
+{% if user.role == "trainer" %}<h2>Practice sets for your classes</h2>
+{% for p in released %}<div class="card"><h3>{{ p.title }}</h3><p>{{ p.project.college }}, {{ p.project.name }}</p><p class="actions"><a href="{% url 'paper_print' p.pk 'paper' %}">Question sheet</a> <a href="{% url 'paper_print' p.pk 'answers' %}">Answers</a></p></div>
+{% empty %}<p class="empty">No practice sets have been released yet.</p>{% endfor %}{% endif %}
+{% endblock %}

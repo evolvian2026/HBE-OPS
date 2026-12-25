@@ -1,6 +1,8 @@
 import secrets
+from datetime import timedelta
 
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
@@ -463,3 +465,140 @@ class MarkChange(models.Model):
                 fields=["result"], condition=Q(status="pending"), name="one_open_change_per_result"
             )
         ]
+
+
+class Blueprint(models.Model):
+    """The plan of a paper. Fixed once a paper uses it."""
+
+    name = models.CharField(max_length=120, unique=True)
+    subject = models.CharField(max_length=150)
+
+    class Meta:
+        ordering = ["name"]
+
+    @property
+    def total(self):
+        return sum(r.count * r.marks for r in self.rows.all())
+
+    @property
+    def question_count(self):
+        return sum(r.count for r in self.rows.all())
+
+    def __str__(self):
+        return self.name
+
+
+class QuestionPlan(models.Model):
+    """What the blueprint fixes about a question."""
+
+    class Difficulty(models.TextChoices):
+        EASY = "easy", "Easy"
+        MEDIUM = "medium", "Medium"
+        HARD = "hard", "Hard"
+
+    class Kind(models.TextChoices):
+        MCQ = "mcq", "Multiple choice"
+        DESCRIPTIVE = "descriptive", "Descriptive"
+
+    topic = models.CharField(max_length=120)
+    difficulty = models.CharField(max_length=10, choices=Difficulty.choices)
+    kind = models.CharField("type", max_length=12, choices=Kind.choices)
+    marks = models.PositiveIntegerField(
+        "marks each", validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
+
+    class Meta:
+        abstract = True
+
+
+class BlueprintRow(QuestionPlan):
+    blueprint = models.ForeignKey(Blueprint, on_delete=models.CASCADE, related_name="rows")
+    count = models.PositiveIntegerField(
+        "number of questions", validators=[MinValueValidator(1), MaxValueValidator(200)]
+    )
+
+    class Meta:
+        ordering = ["id"]
+
+
+class Paper(models.Model):
+    """An exam paper or practice set."""
+
+    class Kind(models.TextChoices):
+        EXAM = "exam", "Exam paper"
+        PRACTICE = "practice", "Practice set"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Being written"
+        REVIEW = "review", "In review"
+        APPROVED = "approved", "Approved"
+        RELEASED = "released", "Released"
+
+    kind = models.CharField("type", max_length=10, choices=Kind.choices)
+    title = models.CharField(max_length=150)
+    project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="papers")
+    blueprint = models.ForeignKey(Blueprint, on_delete=models.PROTECT, related_name="papers")
+    needed_on = models.DateField("exam date or first use")
+    minutes = models.PositiveIntegerField("time allowed in minutes", null=True, blank=True)
+    author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="papers")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    first_submitted_at = models.DateTimeField(null=True, blank=True)
+    # Decided once per paper, so submitting again cannot escape a review.
+    picked_for_review = models.BooleanField(null=True)
+    flags = models.JSONField(default=list, blank=True)  # for reviewers only
+    return_note = models.CharField(max_length=500, blank=True)
+    reviewer = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+
+    LEAD_DAYS = {"exam": 7, "practice": 3}
+
+    class Meta:
+        ordering = ["needed_on", "title"]
+        constraints = [
+            models.UniqueConstraint(fields=["project", "title"], name="unique_paper_title_in_project")
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.project.code})"
+
+    @property
+    def due_on(self):
+        return self.needed_on - timedelta(days=self.LEAD_DAYS[self.kind])
+
+    @property
+    def overdue(self):
+        return self.first_submitted_at is None and timezone.localdate() > self.due_on
+
+    @property
+    def is_final(self):
+        return self.status in (self.Status.APPROVED, self.Status.RELEASED)
+
+
+class Question(QuestionPlan):
+    class Review(models.TextChoices):
+        NONE = "", "Not reviewed"
+        OK = "ok", "OK"
+        CHANGE = "change", "Needs change"
+
+    paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name="questions")
+    number = models.PositiveIntegerField()
+    text = models.TextField("question", blank=True, max_length=5000)
+    options = models.JSONField(default=list, blank=True)  # texts of A, B, C...
+    correct = models.CharField(max_length=1, blank=True)  # letter
+    answer = models.TextField(blank=True, max_length=5000)
+    fingerprint = models.CharField(max_length=64, blank=True, db_index=True)  # wording and options
+    stem_print = models.CharField(max_length=64, blank=True, db_index=True)  # wording only
+    written_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    review_state = models.CharField(max_length=10, choices=Review.choices, blank=True)
+    review_note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [
+            models.UniqueConstraint(fields=["paper", "number"], name="one_question_per_number")
+        ]
+
+    @property
+    def lettered_options(self):
+        return list(zip("ABCDE", self.options))

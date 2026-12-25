@@ -1,0 +1,1 @@
+<span class="tag{% if p.is_final %} good{% endif %}">{{ p.get_status_display }}</span>{% if p.overdue %} <span class="tag bad">Overdue</span>{% endif %}{% if p.status == "draft" and p.return_note %} <span class="tag bad">Returned</span>{% endif %}

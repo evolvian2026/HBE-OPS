@@ -8,7 +8,8 @@ from django.utils import timezone
 
 from .importer import clean_code, clean_phone
 from .models import (
-    Batch, Breach, ClassSession, College, Criterion, ImportRun, Rubric, Student, User, Viva,
+    Batch, Blueprint, BlueprintRow, Breach, ClassSession, College, Criterion, ImportRun, Paper,
+    Question, Rubric, Student, User, Viva,
 )
 from .scheduling import find_clashes
 
@@ -304,3 +305,91 @@ class VivaForm(forms.ModelForm):
         if batch and date and not batch.project.start_date <= date <= batch.project.end_date:
             self.add_error("date", "This is outside the project's dates.")
         return data
+
+
+class BlueprintForm(forms.ModelForm):
+    class Meta:
+        model = Blueprint
+        fields = ["name", "subject"]
+
+
+class BaseBlueprintRows(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        rows = [f.cleaned_data for f in self.forms if f.cleaned_data and not f.cleaned_data.get("DELETE")]
+        if not rows:
+            raise forms.ValidationError("Fill in at least one row.")
+        if sum(row["count"] for row in rows) > 200:
+            raise forms.ValidationError("A paper can have at most 200 questions.")
+
+
+BlueprintRows = forms.inlineformset_factory(
+    Blueprint, BlueprintRow, formset=BaseBlueprintRows, extra=8, max_num=30,
+    fields=["topic", "difficulty", "kind", "count", "marks"],
+    widgets={
+        "count": forms.NumberInput(attrs={"min": 1, "max": 200}),
+        "marks": forms.NumberInput(attrs={"min": 1, "max": 100}),
+    },
+)
+
+
+class PaperForm(forms.ModelForm):
+    class Meta:
+        model = Paper
+        fields = ["kind", "title", "project", "blueprint", "needed_on", "minutes", "author"]
+        widgets = {"needed_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        help_texts = {"needed_on": "Exam papers are due 7 days before this date, practice sets 3 days before."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["author"].queryset = User.objects.filter(
+            role__in=[User.Role.TRAINER, User.Role.REVIEWER]
+        ).filter(Q(is_active=True) | Q(pk=self.instance.author_id)).order_by("full_name")
+        if self.instance.pk:
+            if self.instance.first_submitted_at:
+                self.fields["kind"].disabled = True  # or an exam could skip its review
+            if self.instance.questions.exclude(text="").exists():
+                self.fields["blueprint"].disabled = True
+
+    def clean(self):
+        data = super().clean()
+        project, date = data.get("project"), data.get("needed_on")
+        if project and date and not project.start_date <= date <= project.end_date:
+            self.add_error("needed_on", "This is outside the project's dates.")
+        return data
+
+
+class QuestionForm(forms.Form):
+    text = forms.CharField(label="Question", max_length=5000, required=False, widget=forms.Textarea(attrs={"rows": 5}))
+
+    def __init__(self, *args, question, **kwargs):
+        self.question = question
+        initial = {"text": question.text, "correct": question.correct, "answer": question.answer}
+        initial |= {f"option_{x}": o for x, o in question.lettered_options}
+        super().__init__(*args, initial=initial, **kwargs)
+        self.mcq = question.kind == Question.Kind.MCQ
+        if self.mcq:
+            for x in "ABCDE":
+                self.fields[f"option_{x}"] = forms.CharField(
+                    label=f"Option {x}", max_length=1000, required=False
+                )
+            self.fields["correct"] = forms.ChoiceField(
+                label="Correct option", required=False, choices=[("", "---------")] + [(x, x) for x in "ABCDE"]
+            )
+        self.fields["answer"] = forms.CharField(
+            label="Explanation (optional)" if self.mcq else "Model answer or marking points",
+            max_length=5000, required=False, widget=forms.Textarea(attrs={"rows": 4}),
+        )
+
+    def content(self):
+        data = {k: v.replace("\r\n", "\n") for k, v in self.cleaned_data.items()}
+        options = [data[f"option_{x}"] for x in "ABCDE"] if self.mcq else []
+        while options and not options[-1]:
+            options.pop()
+        return data["text"], options, data.get("correct", ""), data["answer"]
+
+
+class PaperUploadForm(forms.Form):
+    file = forms.FileField(label="Filled Excel file")

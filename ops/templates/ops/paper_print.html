@@ -1,0 +1,10 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ p.title }}{% if answers %} answers{% endif %}{% endblock %}
+{% block content %}
+<p class="screen-only">Use your browser's Print command. <a href="{% url 'papers' %}">← Content</a></p>
+<h1>{{ p.title }}{% if answers %}: answers{% endif %}</h1>
+<p>{{ p.project.college }}, {{ p.project.name }}<br>{{ p.blueprint.subject }}<br>{% if p.kind == "exam" %}Date: {{ p.needed_on|date:"j F Y" }}<br>{% endif %}Total marks: {{ p.blueprint.total }}{% if p.minutes %}<br>Time: {{ p.minutes }} minutes{% endif %}</p>
+{% for q in questions %}<div class="question"><p class="lines"><strong>{{ q.number }}.</strong> {{ q.text }} <small>[{{ q.marks }}]</small></p>
+{% if q.options %}<ul class="options">{% for x, o in q.lettered_options %}<li>{{ x }}. {{ o }}</li>{% endfor %}</ul>{% endif %}
+{% if answers %}<p class="lines"><strong>Answer: {{ q.correct }}</strong> {{ q.answer }}</p>{% endif %}</div>{% endfor %}
+{% endblock %}

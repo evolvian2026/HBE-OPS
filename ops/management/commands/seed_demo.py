@@ -5,9 +5,10 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from ops import importer, samples
+from ops import content, importer, samples
 from ops.models import (
-    Batch, ClassSession, College, Criterion, ImportRun, Project, Rubric, Student, User, Viva,
+    Batch, Blueprint, BlueprintRow, ClassSession, College, Criterion, ImportRun, Paper, Project,
+    Rubric, Student, User, Viva,
 )
 
 PASSWORD = "demo-pass-2027"
@@ -77,4 +78,34 @@ class Command(BaseCommand):
         for n, (name, marks) in enumerate(parts):
             Criterion.objects.create(rubric=rubric, name=name, max_marks=marks, position=n)
         Viva.objects.create(batch=batch, title="Demo Viva", date=today, trainer=trainer, rubric=rubric)
+        self.add_content(project, trainer, today)
         return trainer
+
+    def add_content(self, project, trainer, today):
+        blueprint = Blueprint.objects.create(name="Sample aptitude test", subject="Quantitative Aptitude")
+        for topic, difficulty, kind, count, marks in (
+            ("Percentages", "easy", "mcq", 2, 1), ("Averages", "medium", "mcq", 1, 2),
+            ("Profit and loss", "hard", "descriptive", 1, 6),
+        ):
+            BlueprintRow.objects.create(
+                blueprint=blueprint, topic=topic, difficulty=difficulty, kind=kind, count=count, marks=marks
+            )
+        exam, _ = (
+            Paper.objects.create(
+                kind=kind, title=title, project=project, blueprint=blueprint, minutes=30,
+                needed_on=today + timedelta(days=days), author=trainer,
+            )
+            for kind, title, days in (("exam", "Demo Exam", 14), ("practice", "Demo Practice Set", 10))
+        )
+        for paper in project.papers.all():
+            content.build_questions(paper)
+        questions = [
+            ("What is 25% of 80?", ["15", "20", "25", "40"], "B", ""),
+            ("A price rises from 200 to 250. What is the percentage increase?", ["20%", "25%", "50%", "5%"], "B", ""),
+            ("The average of 4, 8 and 12 is:", ["6", "8", "10", "12"], "B", ""),
+            ("An item bought for 500 is sold at a 20% profit. Find the selling price and show your working.",
+             [], "", "Profit is 100 (3 marks). Selling price is 600 (3 marks)."),
+        ]
+        for number, question in enumerate(questions, start=1):
+            content.save_question(exam.pk, trainer, number, *question)
+        content.submit(exam.pk, trainer)

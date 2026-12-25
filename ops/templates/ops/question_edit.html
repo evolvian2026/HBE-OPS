@@ -1,0 +1,9 @@
+{% extends "ops/base.html" %}
+{% block title %}Question {{ q.number }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'paper_detail' p.pk %}#q{{ q.number }}">← {{ p.title }}</a></p>
+<h1>Question {{ q.number }}</h1>
+<p>{{ q.topic }}, {{ q.get_difficulty_display }}, {{ q.get_kind_display }}, {{ q.marks }} mark{{ q.marks|pluralize }}</p>
+{% if q.review_note %}<p class="notice warning">Reviewer: {{ q.review_note }}</p>{% endif %}
+<form method="post" class="panel">{% include "ops/_form.html" %}<div class="filters"><button name="next">Save and go to next</button><button class="secondary">Save</button></div></form>
+{% endblock %}

@@ -3,6 +3,8 @@
 {% block content %}
 <h1>My classes</h1>
 {% if breach_count %}<p class="notice warning"><a href="{% url 'my_breaches' %}">You have {{ breach_count }} new breach{{ breach_count|pluralize:"es" }}. Check and reply within 48 hours.</a></p>{% endif %}
+{% if papers %}<h2>Content to write</h2>
+{% for p in papers %}<div class="card"><p class="time">Submit by {{ p.due_on|date:"l, j F" }}{% if p.overdue %} <span class="tag bad">Overdue</span>{% elif p.return_note %} <span class="tag bad">Returned to you</span>{% endif %}</p><h3>{{ p.title }}</h3><p>{{ p.get_kind_display }}, {{ p.project.name }}</p><a href="{% url 'paper_detail' p.pk %}">Open</a></div>{% endfor %}{% if not vivas %}<h2>Classes</h2>{% endif %}{% endif %}
 {% if vivas %}<h2>Vivas</h2>
 {% for v in vivas %}<div class="card"><p class="time">{{ v.date|date:"l, j F" }}{% if v.overdue %} <span class="tag bad">Marks overdue</span>{% elif v.return_note %} <span class="tag bad">Returned to you</span>{% endif %}</p><h3>{{ v.title }}</h3><p>{{ v.batch.project.college }}, {{ v.batch.name }}</p><a href="{% url 'my_viva' v.pk %}">{% if v.date <= today %}Enter marks{% else %}Details{% endif %}</a></div>{% endfor %}
 <h2>Classes</h2>{% endif %}

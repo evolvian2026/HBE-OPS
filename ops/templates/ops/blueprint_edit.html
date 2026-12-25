@@ -1,0 +1,14 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post">{% csrf_token %}
+<div class="panel">{% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<h2>Questions</h2>
+<p>One row for each kind of question, such as 5 easy multiple choice questions on Percentages. Leave unused rows empty.</p>
+{{ rows.non_form_errors }}{{ rows.management_form }}
+<div class="scroll"><table><thead><tr><th>Topic</th><th>Difficulty</th><th>Type</th><th>How many</th><th>Marks each</th><th>Remove</th></tr></thead><tbody>
+{% for f in rows %}<tr><td>{{ f.id }}{{ f.topic }}{{ f.topic.errors }}</td><td>{{ f.difficulty }}{{ f.difficulty.errors }}</td><td>{{ f.kind }}{{ f.kind.errors }}</td><td>{{ f.count }}{{ f.count.errors }}</td><td>{{ f.marks }}{{ f.marks.errors }}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<p><button>Save</button></p></form>
+{% endblock %}

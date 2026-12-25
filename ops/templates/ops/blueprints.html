@@ -1,0 +1,9 @@
+{% extends "ops/base.html" %}
+{% block title %}Blueprints{% endblock %}
+{% block content %}
+<p><a href="{% url 'papers' %}">← Content</a></p>
+<h1>Blueprints</h1>
+<p><a href="{% url 'blueprint_new' %}">New blueprint</a></p>
+{% for b in blueprints %}<div class="card"><h3>{{ b.name }}</h3><p>{{ b.subject }}: {{ b.question_count }} questions, {{ b.total }} marks</p><ul>{% for r in b.rows.all %}<li>{{ r.topic }}: {{ r.count }} {{ r.get_difficulty_display|lower }} {{ r.get_kind_display|lower }}, {{ r.marks }} mark{{ r.marks|pluralize }} each</li>{% endfor %}</ul>{% if b.used %}<small>In use, so it can no longer change.</small>{% else %}<a href="{% url 'blueprint_edit' b.pk %}">Edit</a>{% endif %}</div>
+{% empty %}<p class="empty">No blueprints yet.</p>{% endfor %}
+{% endblock %}

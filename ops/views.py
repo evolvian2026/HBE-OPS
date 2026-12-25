@@ -4,7 +4,7 @@ import math
 from datetime import date, timedelta
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_not_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -19,16 +19,17 @@ from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import attendance, importer, samples, viva as marks
+from . import attendance, content, importer, samples, viva as marks
 from .auth import admin_only, operations_only, roles_required, trainer_only
 from .errors import Refused
 from .forms import (
-    AttendanceForm, CollegeForm, DecisionForm, DisputeForm, ReasonForm, RubricForm, SessionForm,
-    StaffForm, StudentForm, UploadForm, VivaForm,
+    AttendanceForm, BlueprintForm, BlueprintRows, CollegeForm, DecisionForm, DisputeForm, PaperForm,
+    PaperUploadForm, QuestionForm, ReasonForm, RubricForm, SessionForm, StaffForm, StudentForm,
+    UploadForm, VivaForm,
 )
 from .models import (
-    Alert, AuditLog, Batch, Breach, ClassSession, College, ImportRun, MarkChange, Project, Rubric, Student,
-    User, Viva, VivaResult, new_token,
+    Alert, AuditLog, Batch, Blueprint, Breach, ClassSession, College, ImportRun, MarkChange, Paper,
+    Project, Rubric, Student, User, Viva, VivaResult, new_token,
 )
 
 Scheduled = ClassSession.Status.SCHEDULED
@@ -59,10 +60,11 @@ def home(request):
             "sessions": upcoming, "today": today,
             "vivas": user.vivas.filter(status=Viva.Status.OPEN, date__lte=today + timedelta(days=7))
             .select_related("batch__project__college").order_by("date"),
+            "papers": user.papers.filter(status=Paper.Status.DRAFT).select_related("project"),
             "breach_count": user.breaches.filter(status=Breach.Status.OPEN).count(),
         })
     if user.role == User.Role.REVIEWER:
-        return render(request, "ops/home_reviewer.html")
+        return papers(request)
 
     attendance.run_checks()  # keeps this page right even if the scheduled check is not running
     trainers = User.objects.filter(role=User.Role.TRAINER, is_active=True)
@@ -97,6 +99,20 @@ def home(request):
     asked = MarkChange.objects.filter(status=MarkChange.Status.PENDING).count()
     if asked:
         todo.append(("Requests to change locked marks", str(asked), reverse("mark_changes")))
+    late = [p for p in Paper.objects.filter(
+        status=Paper.Status.DRAFT, first_submitted_at=None
+    ).select_related("project", "author") if p.overdue]
+    if late:
+        names = "; ".join(f"{p}, {p.author}" for p in late)
+        todo.insert(0, ("Content overdue", names, reverse("papers") + "?status=draft"))
+    urgent = Paper.objects.filter(
+        status__in=[Paper.Status.DRAFT, Paper.Status.REVIEW], needed_on__lte=today + timedelta(days=3)
+    ).exclude(pk__in=[p.pk for p in late]).select_related("project")
+    if urgent:
+        todo.insert(0, ("Content needed within 3 days but not approved", "; ".join(map(str, urgent)), reverse("papers")))
+    ready = Paper.objects.filter(status=Paper.Status.APPROVED).count()
+    if ready:
+        todo.append(("Approved content to release", str(ready), reverse("papers") + "?status=approved"))
     if waiting:
         todo.append(("Trainers who have never logged in", str(waiting), reverse("trainers") + "?waiting=1"))
     return render(request, "ops/home_operations.html", {
@@ -863,3 +879,258 @@ def my_viva_save(request, pk):
     except marks.Conflict as exc:
         return JsonResponse({"saved": result_data(exc.result)}, status=409)
     return JsonResponse({"saved": result_data(result)})
+
+
+# --- Content -----------------------------------------------------------------
+
+
+def all_papers():
+    return Paper.objects.select_related("project__college", "blueprint", "author", "reviewer")
+
+
+@login_required
+def papers(request):
+    user = request.user
+    if user.is_operations:
+        items, status = all_papers(), request.GET.get("status", "")
+        if status in Paper.Status.values:
+            items = items.filter(status=status)
+        return render(request, "ops/papers.html", {
+            "page": page_of(request, items.order_by("-needed_on", "title")),
+            "status": status, "choices": Paper.Status.choices,
+        })
+    context = {"mine": all_papers().filter(author=user).order_by("-needed_on")[:100]}
+    if user.role == User.Role.REVIEWER:
+        context["queue"] = [
+            p for p in all_papers().filter(status=Paper.Status.REVIEW) if content.can_review(user, p)
+        ]
+    else:
+        context["released"] = content.released_for(user).select_related("project__college").distinct()
+    return render(request, "ops/my_papers.html", context)
+
+
+@operations_only
+def paper_edit(request, pk=None):
+    paper = get_object_or_404(all_papers(), pk=pk) if pk else None
+    if paper and paper.status != Paper.Status.DRAFT:
+        messages.error(request, "This content has been submitted, so its details cannot change.")
+        return redirect("paper_detail", pk=pk)
+    if not Blueprint.objects.exists():
+        messages.info(request, "Create a blueprint first.")
+        return redirect("blueprint_new")
+    form = PaperForm(request.POST or None, instance=paper)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            rebuild = paper is None or "blueprint" in form.changed_data
+            paper = form.save()
+            if rebuild:
+                content.build_questions(paper)
+            log(request, "Content edited" if pk else "Content requested",
+                f"{paper}, {paper.author}, needed {paper.needed_on:%d/%m/%Y}")
+        messages.success(request, f"Saved. {paper.author} must submit it by {paper.due_on:%d/%m/%Y}.")
+        if paper.overdue:
+            messages.warning(request, "That date has already passed.")
+        return redirect("paper_detail", pk=paper.pk)
+    return render(request, "ops/form.html", {"form": form, "title": paper or "New content", "subtitle": ""})
+
+
+@require_POST
+@operations_only
+def paper_delete(request, pk):
+    with transaction.atomic():
+        paper = get_object_or_404(Paper.objects.select_for_update(), pk=pk)
+        if paper.status != Paper.Status.DRAFT or paper.questions.exclude(text="").exists():
+            messages.error(request, "This content already has questions, so it cannot be deleted.")
+            return redirect("paper_detail", pk=pk)
+        log(request, "Content deleted", str(paper))
+        paper.delete()
+    messages.success(request, "Content deleted.")
+    return redirect("papers")
+
+
+def paper_action(request, paper):
+    """Carry out one button of the paper page. Returns the message to show."""
+    user, pk = request.user, paper.pk
+    action, note = request.POST.get("action"), request.POST.get("note", "").strip()[:500]
+    if action == "submit":
+        paper = content.submit(pk, user)
+        log(request, "Content submitted", str(paper))
+        if paper.status == Paper.Status.APPROVED:
+            return "Submitted. It passed the automatic checks and is approved."
+        return "Submitted for review."
+    if action == "claim":
+        content.claim(pk, user)
+        log(request, "Content review started", str(paper))
+        return "You are now reviewing this."
+    if action in ("ok", "change"):
+        number = request.POST.get("number", "")
+        get_object_or_404(paper.questions, number=number if number.isdigit() else 0)
+        content.review_question(pk, user, int(number), action == "ok", note)
+        return ""
+    if action == "approve":
+        content.approve(pk, user)
+        log(request, "Content approved", str(paper))
+        return "Approved. The central team can release it."
+    if action == "return":
+        content.send_back(pk, user, note)
+        log(request, "Content returned", f"{paper}: {note}")
+        return "Returned to the author."
+    if action in ("release", "reopen"):
+        if not user.is_operations:
+            raise PermissionDenied
+        if action == "release":
+            content.release(pk)
+            log(request, "Content released", str(paper))
+            return "Released."
+        content.reopen(pk, note)
+        log(request, "Content withdrawn", f"{paper}: {note}")
+        return "Withdrawn and returned to the author."
+    raise Refused("Unknown action.")
+
+
+@never_cache
+@login_required
+def paper_detail(request, pk):
+    paper, user = get_object_or_404(all_papers(), pk=pk), request.user
+    readable = content.can_read(user, paper)
+    if not readable and not user.is_operations:
+        raise Http404
+    if request.method == "POST":
+        try:
+            with transaction.atomic():
+                message = paper_action(request, paper)
+        except Refused as exc:
+            messages.error(request, str(exc))
+        else:
+            if message:
+                messages.success(request, message)
+            else:
+                return redirect(f"{request.path}#q{int(request.POST['number'])}")
+        paper.refresh_from_db()
+        if user.is_operations or content.can_read(user, paper):
+            return redirect("paper_detail", pk=pk)
+        return redirect("papers")
+    questions = list(paper.questions.all())
+    is_author = user.pk == paper.author_id
+    may_review = paper.status == Paper.Status.REVIEW and content.can_review(user, paper)
+    written = sum(bool(q.text) for q in questions)
+    context = {
+        "p": paper, "readable": readable, "written": written, "count": len(questions),
+        "editing": is_author and paper.status == Paper.Status.DRAFT,
+        "may_review": may_review, "reviewing": may_review and paper.reviewer_id == user.pk,
+    }
+    if readable:
+        problems, flags = {}, []
+        if context["editing"]:
+            for number, text in content.find_errors(questions):
+                problems.setdefault(number, []).append(text)
+            flags = [f for f in content.find_flags(paper, questions) if not f["private"]]
+        elif may_review:
+            flags = paper.flags
+        for q in questions:
+            q.problems = problems.get(q.number, []) if q.text else []
+            q.flags = [f["text"] for f in flags if f["number"] == q.number]
+        context |= {
+            "questions": questions, "general_flags": [f["text"] for f in flags if f["number"] is None],
+            "problem_count": sum(map(len, problems.values())), "upload": PaperUploadForm(),
+            "left": sum(q.review_state != "ok" for q in questions),
+        }
+    return render(request, "ops/paper_detail.html", context)
+
+
+def own_draft(request, pk):
+    return get_object_or_404(all_papers(), pk=pk, author=request.user, status=Paper.Status.DRAFT)
+
+
+@login_required
+def question_edit(request, pk, number):
+    paper = own_draft(request, pk)
+    question = get_object_or_404(paper.questions, number=number)
+    form = QuestionForm(request.POST or None, question=question)
+    if request.method == "POST" and form.is_valid():
+        try:
+            content.save_question(pk, request.user, number, *form.content())
+        except Refused as exc:
+            messages.error(request, str(exc))
+            return redirect("papers")
+        if "next" in request.POST and paper.questions.filter(number=number + 1).exists():
+            return redirect("question_edit", pk=pk, number=number + 1)
+        return redirect(f"{reverse('paper_detail', args=[pk])}#q{number}")
+    return render(request, "ops/question_edit.html", {"p": paper, "q": question, "form": form})
+
+
+@require_POST
+@login_required
+def paper_upload(request, pk):
+    own_draft(request, pk)
+    form = PaperUploadForm(request.POST, request.FILES)
+    if form.is_valid():
+        upload = form.cleaned_data["file"]
+        try:
+            if upload.size > importer.MAX_BYTES:
+                raise importer.FileProblem("The file is larger than 5 MB.")
+            changed = content.load_excel(pk, request.user, upload.name, upload.read())
+            messages.success(request, f"{changed} questions updated from {upload.name}.")
+        except (Refused, importer.FileProblem) as exc:
+            messages.error(request, str(exc))
+    else:
+        messages.error(request, "Choose a file first.")
+    return redirect("paper_detail", pk=pk)
+
+
+def readable_paper(request, pk):
+    paper = get_object_or_404(all_papers(), pk=pk)
+    if not content.can_read(request.user, paper):
+        raise Http404
+    if paper.kind == Paper.Kind.EXAM and paper.is_final:
+        log(request, "Exam paper opened for printing or download", str(paper))
+    return paper
+
+
+@never_cache
+@login_required
+def paper_excel(request, pk):
+    paper = readable_paper(request, pk)
+    return HttpResponse(
+        content.build_excel(paper),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{paper.kind}-{paper.pk}.xlsx"'},
+    )
+
+
+@never_cache
+@login_required
+def paper_print(request, pk, part):
+    if part not in ("paper", "answers"):
+        raise Http404
+    paper = readable_paper(request, pk)
+    if not paper.is_final:
+        messages.error(request, "Only approved content can be printed.")
+        return redirect("paper_detail", pk=pk)
+    return render(request, "ops/paper_print.html", {
+        "p": paper, "questions": paper.questions.all(), "answers": part == "answers",
+    })
+
+
+@operations_only
+def blueprints(request):
+    items = Blueprint.objects.prefetch_related("rows").annotate(used=Count("papers"))
+    return render(request, "ops/blueprints.html", {"blueprints": items})
+
+
+@operations_only
+def blueprint_edit(request, pk=None):
+    blueprint = get_object_or_404(Blueprint, pk=pk) if pk else Blueprint()
+    if pk and blueprint.papers.exists():
+        messages.error(request, "This blueprint is in use, so it cannot change. Create a new one.")
+        return redirect("blueprints")
+    form = BlueprintForm(request.POST or None, instance=blueprint)
+    rows = BlueprintRows(request.POST or None, instance=blueprint)
+    if request.method == "POST" and form.is_valid() and rows.is_valid():
+        with transaction.atomic():
+            form.save()
+            rows.save()
+            log(request, "Blueprint saved", blueprint.name)
+        messages.success(request, f"Blueprint saved: {blueprint.question_count} questions, {blueprint.total} marks.")
+        return redirect("blueprints")
+    return render(request, "ops/blueprint_edit.html", {"form": form, "rows": rows, "title": blueprint.name or "New blueprint"})

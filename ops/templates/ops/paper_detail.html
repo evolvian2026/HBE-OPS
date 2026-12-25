@@ -1,0 +1,42 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'papers' %}">← Content</a></p>
+<h1>{{ p.title }}</h1>
+<p>{% include "ops/_paper_status.html" %}</p>
+<p>{{ p.get_kind_display }}, {{ p.project.college }}, {{ p.project.name }}<br>{{ p.blueprint.subject }}: {{ count }} questions, {{ p.blueprint.total }} marks{% if p.minutes %}, {{ p.minutes }} minutes{% endif %}<br>Needed on {{ p.needed_on|date:"j F Y" }}, submit by {{ p.due_on|date:"j F Y" }}<br>Author: {{ p.author }}</p>
+{% if p.return_note %}<p class="notice error">Returned: {{ p.return_note }}</p>{% endif %}
+{% if p.is_final %}<p>{% if p.reviewer %}Approved by {{ p.reviewer }}{% else %}Approved by automatic checks; it was not picked for review{% endif %}, {{ p.approved_at|date:"j M Y H:i" }}.{% if p.released_at %} Released {{ p.released_at|date:"j M Y H:i" }}.{% endif %}</p>{% endif %}
+
+{% if user.is_operations %}
+{% if p.status == "draft" %}<div class="actions"><a href="{% url 'paper_edit' p.pk %}">Edit details</a>{% if not written %}<form method="post" action="{% url 'paper_delete' p.pk %}">{% csrf_token %}<button class="link">Delete</button></form>{% endif %}</div><p>{{ written }} of {{ count }} questions written.</p>{% endif %}
+{% if p.status == "approved" %}<form method="post">{% csrf_token %}<button name="action" value="release">Release</button></form>{% endif %}
+{% if p.is_final %}<details class="panel"><summary>Found a mistake?</summary><form method="post">{% csrf_token %}<div class="field"><label for="why">What is wrong?</label><input id="why" name="note" maxlength="500" required></div><button name="action" value="reopen" class="secondary">Withdraw and return to author</button></form></details>{% endif %}
+{% if not readable %}<p class="notice">The questions stay hidden from the central team until they are approved.</p>{% endif %}
+{% endif %}
+{% if readable and p.is_final %}<p class="actions"><a href="{% url 'paper_print' p.pk 'paper' %}">Print question paper</a> <a href="{% url 'paper_print' p.pk 'answers' %}">Print answers</a> <a href="{% url 'paper_excel' p.pk %}">Download Excel with answers</a></p>{% endif %}
+
+{% if editing %}
+<div class="panel"><h2>Write in Excel</h2><p>The file already lists every question's topic, type and marks. Fill it in, then upload it here. Your latest work is included each time you download.</p><p><a href="{% url 'paper_excel' p.pk %}">Download Excel file</a></p>
+<form method="post" action="{% url 'paper_upload' p.pk %}" enctype="multipart/form-data">{% csrf_token %}<div class="field"><label for="id_file">Filled Excel file</label>{{ upload.file }}</div><button class="secondary">Upload</button></form></div>
+<form method="post" class="panel">{% csrf_token %}<h2>Submit</h2><p>{{ written }} of {{ count }} written. {% if problem_count %}{{ problem_count }} problem{{ problem_count|pluralize }} to fix.{% else %}No problems found.{% endif %}</p><button name="action" value="submit"{% if problem_count %} disabled{% endif %}>Submit</button></form>
+{% endif %}
+
+{% if may_review and not reviewing %}<form method="post" class="panel">{% csrf_token %}<p>{% if p.reviewer %}{{ p.reviewer }} is reviewing this.{% else %}Nobody is reviewing this yet.{% endif %}</p><button name="action" value="claim">{% if p.reviewer %}Take over the review{% else %}Start review{% endif %}</button></form>{% endif %}
+{% for f in general_flags %}<p class="notice warning">{{ f }}.</p>{% endfor %}
+
+{% if readable %}
+<h2>Questions</h2>
+{% for q in questions %}<div class="card" id="q{{ q.number }}">
+<p><strong>{{ q.number }}.</strong> <small>{{ q.topic }}, {{ q.get_difficulty_display }}, {{ q.get_kind_display }}, {{ q.marks }} mark{{ q.marks|pluralize }}</small>{% if q.review_state and not p.is_final %} <span class="tag {% if q.review_state == 'ok' %}good{% else %}bad{% endif %}">{{ q.get_review_state_display }}</span>{% endif %}</p>
+{% if q.text %}<p class="lines">{{ q.text }}</p>
+{% if q.options %}<ul class="options">{% for x, o in q.lettered_options %}<li{% if x == q.correct %} class="right"{% endif %}>{{ x }}. {{ o }}{% if x == q.correct %} (correct){% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if q.answer %}<p class="lines"><small>Answer: {{ q.answer }}</small></p>{% endif %}{% else %}<p class="soft">Not written yet</p>{% endif %}
+{% for x in q.problems %}<p class="notice error">{{ x }}</p>{% endfor %}{% for x in q.flags %}<p class="notice warning">{{ x }}</p>{% endfor %}
+{% if q.review_note and not p.is_final %}<p><small>Reviewer: {{ q.review_note }}</small></p>{% endif %}
+{% if editing %}<a href="{% url 'question_edit' p.pk q.number %}">{% if q.text %}Edit{% else %}Write{% endif %}</a>{% endif %}
+{% if reviewing %}<form method="post" class="filters">{% csrf_token %}<input type="hidden" name="number" value="{{ q.number }}"><input name="note" maxlength="500" placeholder="What must change?" aria-label="What must change?"><button name="action" value="ok">OK</button><button name="action" value="change" class="secondary">Needs change</button></form>{% endif %}
+</div>{% endfor %}
+{% if reviewing %}<form method="post" class="panel">{% csrf_token %}<h2>Finish the review</h2>{% if left %}<p>{{ left }} question{{ left|pluralize }} not marked OK.</p>{% endif %}<div class="field"><label for="note">Note to the author</label><input id="note" name="note" maxlength="500"></div><div class="filters">{% if not left %}<button name="action" value="approve">Approve</button>{% endif %}<button name="action" value="return" class="secondary">Return to author</button></div></form>{% endif %}
+{% endif %}
+{% endblock %}

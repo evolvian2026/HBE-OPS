@@ -78,3 +78,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   td:nth-child(2) { white-space: nowrap; }
   tr { break-inside: avoid; }
 }
+.lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+.options { list-style: none; padding-left: 1.25rem; margin: .25rem 0; }
+.options .right { color: var(--good); font-weight: 600; }
+.soft { color: var(--soft); }
+.question { break-inside: avoid; margin-bottom: 1rem; }
+summary { cursor: pointer; }
