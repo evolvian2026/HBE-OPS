@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>Breach · HBE Ops</title>
+<link rel="stylesheet" href="../../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../../central/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../../central/dashboard/index.html">Dashboard</a>
+    <a href="../../../central/projects/index.html">Projects</a>
+    <a href="../../../central/timetable/index.html">Timetable</a>
+    <a href="../../../central/breaches/index.html">Breaches</a>
+    <a href="../../../central/vivas/index.html">Vivas</a>
+    <a href="../../../central/trainers/index.html">Trainers</a>
+    <a href="../../../central/records/index.html">Records</a>
+    <a href="../../../central/colleges/index.html">Colleges</a>
+    <a href="../../../central/import/index.html">Import</a>
+    
+    <a href="../../../central/content/index.html">Content</a>
+    
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <span class="who">Demo Central Team</span> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<p><a href="../../../central/breaches/index.html">← Breaches</a></p>
+<h1>Demo Trainer: Did not take the class</h1>
+<p class="notice">Pilot: deductions are recorded but not applied to pay.</p>
+
+<p><a href="../../../central/classes/97/index.html">Demo Class (DEMO-01 / Demo Batch)</a>, Demo College, 24 December 2026, 18:10</p>
+<p>Result: <strong>One day&#x27;s pay</strong> <span class="tag">Waiting for decision</span></p>
+
+
+<p class="notice">It cannot be upheld yet. The trainer can dispute this until 27/12/2026 18:10. You can cancel it at any time.</p>
+<form method="post" class="panel"><input type="hidden" name="csrfmiddlewaretoken" value="">
+
+
+<div class="field">
+  <label for="id_decision">Decision:</label>
+  <select name="decision" id="id_decision">
+  <option value="uphold">Uphold</option>
+
+  <option value="cancel">Cancel the breach</option>
+
+</select>
+  
+  
+</div>
+
+<div class="field">
+  <label for="id_cause">Reason for cancelling:</label>
+  <select name="cause" id="id_cause">
+  <option value="" selected>---------</option>
+
+  <option value="college">Delay caused by the college</option>
+
+  <option value="technical">App, location or network failure</option>
+
+  <option value="other">Other</option>
+
+</select>
+  
+  
+</div>
+
+<div class="field">
+  <label for="id_note">Note:</label>
+  <input type="text" name="note" maxlength="250" aria-describedby="id_note_helptext" id="id_note">
+  <small>The trainer can see this.</small>
+  
+</div>
+
+<button>Save decision</button></form>
+
+
+</main>
+</body>
+</html>

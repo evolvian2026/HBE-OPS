@@ -172,6 +172,8 @@ class RuleTests(ContentBase):
         content.send_back(self.exam.pk, self.r1, "")
         with self.assertRaisesMessage(Refused, "Change every question"):
             self.submit(self.exam)
+        self.exam.refresh_from_db()
+        self.assertEqual(self.exam.times_returned, 1)
         self.write(self.exam, 1, "Better question?")
         self.write(self.exam, 2)  # unchanged, so it stays reviewed
         self.submit(self.exam)

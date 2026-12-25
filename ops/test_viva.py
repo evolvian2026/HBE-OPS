@@ -144,6 +144,8 @@ class RuleTests(VivaBase):
         with self.assertRaisesMessage(Refused, "problem"):
             marks.lock(self.viva.pk, self.central, "")
         marks.return_to_trainer(self.viva.pk, "Fix R00")
+        self.viva.refresh_from_db()
+        self.assertEqual(self.viva.times_returned, 1)
         checked = set(self.viva.results.filter(in_sample=True).values_list("pk", flat=True))
         self.save(0, 17, 10)
         self.submit()

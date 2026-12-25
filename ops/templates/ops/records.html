@@ -1,0 +1,13 @@
+{% extends "ops/base.html" %}
+{% block title %}Trainer records{% endblock %}
+{% block content %}
+<h1>Trainer records, {{ month|date:"F Y" }}</h1>
+{% include "ops/_pilot.html" %}
+<form class="filters">{% include "ops/_month.html" %}<input type="search" name="q" value="{{ query }}" placeholder="Trainer name or code" aria-label="Trainer name or code"><button>Show</button></form>
+<p><a href="{% url 'records_excel' %}?month={{ month|date:'Y-m' }}">Download Excel for all trainers</a></p>
+<div class="scroll"><table class="figures"><thead><tr><th>Trainer</th><th>Classes taken</th><th>Hours taught</th><th>Ran as planned</th><th>Warnings</th><th>Deduction (days)</th><th>Undecided breaches</th><th>Viva marks late</th><th>Content late</th><th>Status</th></tr></thead><tbody>
+{% for r in page %}<tr><td><a href="{% url 'record' r.trainer.pk %}?month={{ month|date:'Y-m' }}">{{ r.trainer }}</a><br><small>{{ r.trainer.trainer_code }}</small></td><td>{{ r.taken }} of {{ r.due }}</td><td>{{ r.hours }}</td><td>{% if r.percent is None %}–{% else %}{{ r.percent }}%{% endif %}</td><td>{{ r.warnings }}</td><td>{{ r.deduction }}</td><td>{{ r.undecided }}</td><td>{% if r.vivas %}{{ r.vivas_late }} of {{ r.vivas }}{% else %}–{% endif %}</td><td>{% if r.papers %}{{ r.papers_late }} of {{ r.papers }}{% else %}–{% endif %}</td><td>{% include "ops/_final.html" %}</td></tr>
+{% empty %}<tr><td colspan="10">No trainers found.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "ops/_pager.html" %}
+{% endblock %}

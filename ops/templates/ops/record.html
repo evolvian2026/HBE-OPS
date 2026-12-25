@@ -1,0 +1,33 @@
+{% extends "ops/base.html" %}
+{% block title %}{{ trainer }}, {{ month|date:"F Y" }}{% endblock %}
+{% block content %}
+{% if user.is_operations %}<p class="screen-only"><a href="{% url 'records' %}?month={{ month|date:'Y-m' }}">← Trainer records</a></p>{% endif %}
+<h1>{% if user.is_operations %}{{ trainer }}{% if trainer.trainer_code %} ({{ trainer.trainer_code }}){% endif %}{% else %}My record{% endif %}, {{ month|date:"F Y" }}</h1>
+<form class="filters screen-only">{% include "ops/_month.html" %}<button>Show</button></form>
+{% if not deductions_active %}<p><strong>Pilot: deductions are recorded but not applied to pay.</strong></p>{% endif %}
+{% with r=record %}
+<p>{% include "ops/_final.html" %} {% if r.undecided %}{{ r.undecided }} breach{{ r.undecided|pluralize:"es" }} not decided yet, which could add up to {{ r.possible }} days of pay.{% elif not r.final %}The month is not over.{% endif %}</p>
+<div class="stats">
+<div class="stat"><span>Classes taken</span><strong>{{ r.taken }}</strong><small>of {{ r.due }} due</small></div>
+<div class="stat"><span>Hours taught</span><strong>{{ r.hours }}</strong><small>inside the timetable</small></div>
+<div class="stat"><span>Ran as planned</span><strong>{% if r.percent is None %}–{% else %}{{ r.percent }}%{% endif %}</strong><small>{{ r.good }} of {{ r.due }}</small></div>
+<div class="stat"><span>Deduction</span><strong>{{ r.deduction }}</strong><small>days, and {{ r.warnings }} warning{{ r.warnings|pluralize }}</small></div>
+</div>
+{% endwith %}
+<h2>Breaches</h2>
+{% if breaches %}<div class="scroll"><table><thead><tr><th>Class</th><th>What happened</th><th>Result</th><th>Status</th></tr></thead><tbody>
+{% for b in breaches %}<tr><td><span class="nowrap">{{ b.class_starts_at|date:"j M, H:i" }}</span><br><small>{{ b.session }}</small></td><td>{% if user.is_operations %}<a href="{% url 'breach_detail' b.pk %}">{{ b.what }}</a>{% else %}{{ b.what }}{% endif %}</td><td>{{ b.consequence }}</td><td>{{ b.get_status_display }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No breaches.</p>{% endif %}
+{% if vivas %}<h2>Viva marks</h2>
+<div class="scroll"><table><thead><tr><th>Viva</th><th>Marks due</th><th>Submitted</th><th>Times returned</th></tr></thead><tbody>
+{% for v in vivas %}<tr><td>{{ v }}</td><td>{{ v.date|date:"j M" }}</td><td>{{ v.first_submitted_at|date:"j M, H:i"|default:"Not yet" }}{% if v.overdue or v.submitted_late %} <span class="tag bad">Late</span>{% endif %}</td><td>{{ v.times_returned }}</td></tr>{% endfor %}
+</tbody></table></div>{% if record.marks_changed %}<p>{{ record.marks_changed }} mark change{{ record.marks_changed|pluralize }} approved after locking.</p>{% endif %}{% endif %}
+{% if papers %}<h2>Content</h2>
+<div class="scroll"><table><thead><tr><th>Content</th><th>Due</th><th>Submitted</th><th>Times returned</th></tr></thead><tbody>
+{% for p in papers %}<tr><td>{{ p }}</td><td>{{ p.due_on|date:"j M" }}</td><td>{{ p.first_submitted_at|date:"j M, H:i"|default:"Not yet" }}{% if p.overdue or p.submitted_late %} <span class="tag bad">Late</span>{% endif %}</td><td>{{ p.times_returned }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<h2>Classes</h2>
+{% if classes %}<div class="scroll"><table><thead><tr><th>Timetable</th><th>Class</th><th>Started</th><th>Finished</th></tr></thead><tbody>
+{% for s in classes %}<tr><td class="nowrap">{{ s.starts_at|date:"j M, H:i" }}–{{ s.ends_at|date:"H:i" }}</td><td>{{ s }}</td><td>{{ s.started_at|date:"H:i"|default:"–" }}</td><td>{{ s.ended_at|date:"H:i"|default:"–" }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No classes this month.</p>{% endif %}
+{% endblock %}

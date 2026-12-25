@@ -1,13 +1,13 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from ops import content, importer, samples
+from ops import attendance, content, importer, samples
 from ops.models import (
-    Batch, Blueprint, BlueprintRow, ClassSession, College, Criterion, ImportRun, Paper, Project,
+    Batch, Blueprint, BlueprintRow, Breach, ClassSession, College, Criterion, ImportRun, Paper, Project,
     Rubric, Student, User, Viva,
 )
 
@@ -43,6 +43,7 @@ class Command(BaseCommand):
         trainer.set_password(PASSWORD)
         trainer.save()
         demo = self.add_live_class()
+        self.add_history()
         logins = [email for email, _, _ in STAFF] + [trainer.email, demo.email]
         self.stdout.write(f"Logins: {', '.join(logins)}\nPassword: {PASSWORD}")
 
@@ -80,6 +81,47 @@ class Command(BaseCommand):
         Viva.objects.create(batch=batch, title="Demo Viva", date=today, trainer=trainer, rubric=rubric)
         self.add_content(project, trainer, today)
         return trainer
+
+    def add_history(self):
+        """About three months of past classes, some of them with breaches, for the reports."""
+        today = timezone.localdate()
+        central = User.objects.get(email="central@example.com")
+        Project.objects.update(start_date=today - timedelta(days=90))
+        teaching = list(zip(
+            Batch.objects.order_by("project__code", "name"),
+            User.objects.filter(role=User.Role.TRAINER).order_by("trainer_code"),
+        ))
+        faulty = []
+        for back in range(85, 1, -1):
+            day = today - timedelta(days=back)
+            if day.weekday() == 6:
+                continue
+            for n, (batch, trainer) in enumerate(teaching):
+                start = timezone.make_aware(datetime.combine(day, time(9)))
+                end = start + timedelta(hours=2)
+                late = early = 0
+                fault = (back * 7 + n * 5) % (11 + 6 * n)
+                if fault == 1:
+                    late = 12 + n * 4
+                elif fault == 2:
+                    early = 10 + n * 5
+                missed = fault == 3 and back % 2
+                session = ClassSession.objects.create(
+                    batch=batch, trainer=trainer, subject=trainer.subjects or "Demo Class", venue="Room 1",
+                    starts_at=start, ends_at=end, assigned_at=start - timedelta(days=7),
+                    started_at=None if missed else start + timedelta(minutes=late),
+                    ended_at=None if missed else end - timedelta(minutes=early),
+                )
+                if late or early or missed:
+                    faulty.append(session)
+        for n, session in enumerate(faulty):
+            breach = attendance.evaluate(session)
+            Breach.objects.filter(pk=breach.pk).update(recorded_at=session.ends_at)
+            if session.ends_at < timezone.now() - timedelta(days=6):
+                excused = n % 6 == 5
+                attendance.decide(
+                    breach.pk, central, not excused, Breach.Cause.COLLEGE if excused else "", "Sample decision"
+                )
 
     def add_content(self, project, trainer, today):
         blueprint = Blueprint.objects.create(name="Sample aptitude test", subject="Quantitative Aptitude")

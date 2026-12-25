@@ -3,6 +3,7 @@ import json
 import math
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.contrib.auth.tokens import default_token_generator
@@ -19,7 +20,7 @@ from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import attendance, content, importer, samples, viva as marks
+from . import attendance, content, importer, reports, samples, viva as marks
 from .auth import admin_only, operations_only, roles_required, trainer_only
 from .errors import Refused
 from .forms import (
@@ -1134,3 +1135,66 @@ def blueprint_edit(request, pk=None):
         messages.success(request, f"Blueprint saved: {blueprint.question_count} questions, {blueprint.total} marks.")
         return redirect("blueprints")
     return render(request, "ops/blueprint_edit.html", {"form": form, "rows": rows, "title": blueprint.name or "New blueprint"})
+
+
+# --- Reports -----------------------------------------------------------------
+
+
+@operations_only
+def dashboard(request):
+    attendance.run_checks()
+    month = reports.read_month(request.GET.get("month", ""))
+    chosen = request.GET.get("college", "")
+    college = College.objects.filter(pk=chosen).first() if chosen.isascii() and chosen.isdigit() else None
+    rows = reports.project_rows(month, college)
+    return render(request, "ops/dashboard.html", {
+        "month": month, "months": reports.months(), "college": college, "colleges": College.objects.all(),
+        "rows": rows, "total": reports.totals(rows), "trend": reports.trend(month, college),
+    })
+
+
+@operations_only
+def records(request):
+    attendance.run_checks()
+    month = reports.read_month(request.GET.get("month", ""))
+    query = request.GET.get("q", "").strip()
+    items = [
+        r for r in reports.trainer_records(month)
+        if query.casefold() in f"{r['trainer'].full_name} {r['trainer'].trainer_code}".casefold()
+    ]
+    return render(request, "ops/records.html", {
+        "month": month, "months": reports.months(), "query": query, "page": page_of(request, items),
+    })
+
+
+@operations_only
+def records_excel(request):
+    attendance.run_checks()
+    month = reports.read_month(request.GET.get("month", ""))
+    log(request, "Trainer records downloaded", f"{month:%B %Y}")
+    return HttpResponse(
+        reports.build_excel(month, pilot=not settings.DEDUCTIONS_ACTIVE),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="trainer-records-{month:%Y-%m}.xlsx"'},
+    )
+
+
+def show_record(request, trainer):
+    attendance.run_checks()
+    month = reports.read_month(request.GET.get("month", ""))
+    return render(request, "ops/record.html", {
+        "month": month, "months": reports.months(), "trainer": trainer,
+        **reports.trainer_detail(trainer, month),
+    })
+
+
+@never_cache
+@operations_only
+def record(request, pk):
+    return show_record(request, get_object_or_404(User, pk=pk, role=User.Role.TRAINER))
+
+
+@never_cache
+@trainer_only
+def my_record(request):
+    return show_record(request, request.user)

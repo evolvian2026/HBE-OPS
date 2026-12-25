@@ -1,0 +1,1 @@
+<select name="month" aria-label="Month">{% for m in months %}<option value="{{ m|date:'Y-m' }}"{% if m == month %} selected{% endif %}>{{ m|date:"F Y" }}</option>{% endfor %}</select>

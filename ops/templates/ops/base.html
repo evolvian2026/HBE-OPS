@@ -14,16 +14,19 @@
   {% if user.is_authenticated %}
   <nav>
     {% if user.is_operations %}
+    <a href="{% url 'dashboard' %}">Dashboard</a>
     <a href="{% url 'projects' %}">Projects</a>
     <a href="{% url 'timetable' %}">Timetable</a>
     <a href="{% url 'breaches' %}">Breaches</a>
     <a href="{% url 'vivas' %}">Vivas</a>
     <a href="{% url 'trainers' %}">Trainers</a>
+    <a href="{% url 'records' %}">Records</a>
     <a href="{% url 'colleges' %}">Colleges</a>
     <a href="{% url 'imports' %}">Import</a>
     {% endif %}
     <a href="{% url 'papers' %}">Content</a>
-    {% if user.role == "trainer" %}<a href="{% url 'my_breaches' %}">My breaches</a>{% endif %}
+    {% if user.role == "trainer" %}<a href="{% url 'my_breaches' %}">My breaches</a>
+    <a href="{% url 'my_record' %}">My record</a>{% endif %}
     {% if user.is_platform_admin %}
     <a href="{% url 'staff' %}">Staff</a>
     <a href="{% url 'activity' %}">Activity</a>

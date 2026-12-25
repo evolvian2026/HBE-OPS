@@ -4,9 +4,9 @@ Operations platform for training projects at universities and colleges.
 
 **Built so far:** logins and roles; checked import of projects, trainers, students and timetables;
 timetable editing; activity log; class check-in and check-out; alerts; breaches and disputes; viva marks;
-exam and practice content with review.
+exam and practice content with review; dashboard and monthly trainer records.
 
-**Next:** dashboard, WhatsApp alerts.
+**Next:** WhatsApp alerts.
 
 ## Try it on a computer
 
@@ -92,6 +92,19 @@ The limits are constants at the top of `ops/content.py`.
   teach in that project; released exam papers do not.
 - Content is text only. Pictures and charts are not supported.
 
+## Dashboard and trainer records
+
+`ops/reports.py` works out every figure from the attendance, breaches, vivas and content. Nothing is
+stored separately, so correcting a record corrects its report.
+
+- A class counts once its end time has passed. Cancelled classes never count.
+- "Ran as planned" means that the class was taken and has no breach, or only a cancelled one.
+- Hours taught are the time between check-in and check-out that falls inside the timetable.
+  A class with no check-out adds no hours until the central team corrects its attendance.
+- Vivas count in the month of the viva, content in the month of its submission deadline.
+- A trainer's month is final when it has ended and none of its breaches is undecided.
+- Trainers see their own record only.
+
 ## Live server
 
 Set these environment variables, run `migrate` and `collectstatic`, create the first admin with
@@ -113,6 +126,12 @@ Run the class checks every minute, for example with cron:
 ```
 
 The proxy must set `X-Forwarded-Proto` itself and discard any value sent by the browser.
+
+### Neon database
+
+Use the connection string from Neon's dashboard as `DATABASE_URL`, including `?sslmode=require`.
+Run `migrate` with the direct address; the app can use the pooled (`-pooler`) one. The string contains
+the password, so keep it out of this repository.
 
 ## Tests
 

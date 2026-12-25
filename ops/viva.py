@@ -183,6 +183,7 @@ def return_to_trainer(viva_pk, note):
     if not note:
         raise Refused("Write a note telling the trainer what to fix.")
     viva.status, viva.return_note = Viva.Status.OPEN, note
+    viva.times_returned += 1
     viva.save()
 
 

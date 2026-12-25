@@ -272,6 +272,7 @@ def send_back(pk, user, note):
         raise Refused("Mark a question that needs change, or write a note.")
     paper.status = Status.DRAFT
     paper.return_note = note or f"{marked} questions need changes."
+    paper.times_returned += 1
     paper.save()
 
 
@@ -294,6 +295,7 @@ def reopen(pk, note):
         raise Refused("Say what is wrong, so the author can fix it.")
     paper.status, paper.return_note, paper.picked_for_review = Status.DRAFT, note, True
     paper.approved_at = paper.released_at = None
+    paper.times_returned += 1
     paper.save()
     paper.questions.update(review_state=Review.NONE)
 

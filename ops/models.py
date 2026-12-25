@@ -382,6 +382,7 @@ class Viva(models.Model):
     # Patterns across the whole viva, found when marks are submitted.
     warnings = models.JSONField(default=list, blank=True)
     return_note = models.CharField(max_length=500, blank=True)
+    times_returned = models.PositiveIntegerField(default=0)  # to the author or examiner
     lock_note = models.CharField(max_length=500, blank=True)
     locked_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
     locked_at = models.DateTimeField(null=True, blank=True)
@@ -547,6 +548,7 @@ class Paper(models.Model):
     picked_for_review = models.BooleanField(null=True)
     flags = models.JSONField(default=list, blank=True)  # for reviewers only
     return_note = models.CharField(max_length=500, blank=True)
+    times_returned = models.PositiveIntegerField(default=0)  # to the author or examiner
     reviewer = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
     approved_at = models.DateTimeField(null=True, blank=True)
     released_at = models.DateTimeField(null=True, blank=True)
@@ -569,6 +571,10 @@ class Paper(models.Model):
     @property
     def overdue(self):
         return self.first_submitted_at is None and timezone.localdate() > self.due_on
+
+    @property
+    def submitted_late(self):
+        return bool(self.first_submitted_at) and timezone.localdate(self.first_submitted_at) > self.due_on
 
     @property
     def is_final(self):

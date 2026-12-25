@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script src="../../static/preview.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+
+<title>Dashboard · HBE Ops</title>
+<link rel="stylesheet" href="../../static/ops/app.css">
+</head>
+<body>
+<link rel="stylesheet" href="../../static/preview.css">
+<p class="preview-bar">Preview with made-up data. Nothing is saved. <a href="../../index.html">Change role</a></p>
+<header>
+  <a class="brand" href="../../admin/index.html">HBE Ops</a>
+  
+  <nav>
+    
+    <a href="../../admin/dashboard/index.html">Dashboard</a>
+    <a href="../../admin/projects/index.html">Projects</a>
+    <a href="../../admin/timetable/index.html">Timetable</a>
+    <a href="../../admin/breaches/index.html">Breaches</a>
+    <a href="../../admin/vivas/index.html">Vivas</a>
+    <a href="../../admin/trainers/index.html">Trainers</a>
+    <a href="../../admin/records/index.html">Records</a>
+    <a href="../../admin/colleges/index.html">Colleges</a>
+    <a href="../../admin/import/index.html">Import</a>
+    
+    <a href="../../admin/content/index.html">Content</a>
+    
+    
+    <a href="../../admin/staff/index.html">Staff</a>
+    <a href="../../admin/activity/index.html">Activity</a>
+    
+  </nav>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="">
+    <span class="who">Demo Admin</span> <button class="link">Log out</button>
+  </form>
+  
+</header>
+<main>
+  
+  
+<h1>Dashboard, December 2026</h1>
+<form class="filters screen-only"><select name="month" aria-label="Month"><option value="2026-12" selected>December 2026</option><option value="2026-11">November 2026</option><option value="2026-10">October 2026</option><option value="2026-09">September 2026</option><option value="2026-08">August 2026</option><option value="2026-07">July 2026</option><option value="2026-06">June 2026</option><option value="2026-05">May 2026</option><option value="2026-04">April 2026</option><option value="2026-03">March 2026</option><option value="2026-02">February 2026</option><option value="2026-01">January 2026</option><option value="2025-12">December 2025</option><option value="2025-11">November 2025</option><option value="2025-10">October 2025</option><option value="2025-09">September 2025</option><option value="2025-08">August 2025</option><option value="2025-07">July 2025</option><option value="2025-06">June 2025</option><option value="2025-05">May 2025</option><option value="2025-04">April 2025</option><option value="2025-03">March 2025</option><option value="2025-02">February 2025</option><option value="2025-01">January 2025</option></select>
+<select name="college" aria-label="College"><option value="">All colleges</option><option value="3">Demo College</option><option value="1">North Sample University</option><option value="2">South Sample University</option></select><button>Show</button></form>
+<div class="stats">
+<div class="stat"><span>Classes that ran as planned</span><strong>85%</strong><small>93 of 109, 11 not taken</small></div>
+<div class="stat"><span>Breaches</span><strong>8</strong><small>3 late starts, 2 early finishes</small></div>
+<div class="stat"><span>Viva marks on time</span><strong>100%</strong><small>2 of 2</small></div>
+<div class="stat"><span>Content on time</span><strong>–</strong><small>None due yet</small></div>
+</div>
+<p><small>A class ran as planned if it was taken and has no breach, or only a cancelled one. Classes count once their end time has passed.</small></p>
+<h2>Classes that ran as planned, last 6 months</h2>
+<ul class="columns"><li><div class="plot"><span class="soft">–</span></div>Jul 2026<br><small>No classes</small></li><li><div class="plot"><span class="soft">–</span></div>Aug 2026<br><small>No classes</small></li><li><div class="plot"><span class="soft">–</span></div>Sep 2026<br><small>No classes</small></li><li><div class="plot"><strong>88%</strong><i style="height: 88%"></i></div>Oct 2026<br><small>120 of 135</small></li><li><div class="plot"><strong>88%</strong><i style="height: 88%"></i></div>Nov 2026<br><small>110 of 125</small></li><li><div class="plot"><strong>85%</strong><i style="height: 85%"></i></div>Dec 2026<br><small>93 of 109</small></li></ul>
+<h2>Projects, worst first</h2>
+<div class="scroll"><table class="figures"><thead><tr><th>Project</th><th>Classes due</th><th>Ran as planned</th><th>Late starts</th><th>Early finishes</th><th>Not taken</th><th>No check-out</th><th>Viva marks late</th><th>Content late</th></tr></thead><tbody>
+<tr><td><a href="../../admin/projects/1/index.html">Aptitude Training</a><br><small>North Sample University, NU-APT-01</small></td><td>44</td><td>81%</td><td>2</td><td>1</td><td>5</td><td>0</td><td>–</td><td>–</td></tr>
+<tr><td><a href="../../admin/projects/3/index.html">Check-in Demo</a><br><small>Demo College, DEMO-01</small></td><td>21</td><td>85%</td><td>1</td><td>0</td><td>2</td><td>0</td><td>0 of 2</td><td>–</td></tr>
+<tr><td><a href="../../admin/projects/2/index.html">Technical Training</a><br><small>South Sample University, SU-TECH-01</small></td><td>44</td><td>88%</td><td>0</td><td>1</td><td>4</td><td>0</td><td>–</td><td>–</td></tr>
+
+</tbody><tfoot><tr><td>All</td><td>109</td><td>85%</td><td>3</td><td>2</td><td>11</td><td>0</td><td>0 of 2</td><td>–</td></tr></tfoot></table></div>
+<p><a href="../../admin/records/index.html">Trainer records for December 2026</a></p>
+
+</main>
+</body>
+</html>

@@ -84,3 +84,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .soft { color: var(--soft); }
 .question { break-inside: avoid; margin-bottom: 1rem; }
 summary { cursor: pointer; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .75rem 1rem; }
+.stat span, .stat small { display: block; }
+.figures th:not(:first-child), .figures td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.figures th { white-space: normal; vertical-align: bottom; }
+.figures tfoot td { border-top: 2px solid var(--line); border-bottom: 0; font-weight: 600; }
+.columns { display: flex; gap: .5rem; margin: 0; padding: 1rem; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+.columns li { flex: 1; min-width: 0; text-align: center; font-size: .85rem; }
+.plot { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 9.5rem; border-bottom: 1px solid var(--line); margin-bottom: .35rem; }
+.plot i { width: 24px; border-radius: 4px 4px 0 0; background: var(--brand); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
