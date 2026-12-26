@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_not_required, login_required
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Case, Count, Q, When
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,7 +21,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import attendance, content, importer, reports, samples, viva as marks, whatsapp
+from . import attendance, content, importer, reports, samples, server, viva as marks, whatsapp
 from .auth import admin_only, operations_only, roles_required, trainer_only
 from .errors import Refused
 from .forms import (
@@ -47,6 +47,19 @@ def sessions():
 
 def page_of(request, queryset, size=50):
     return Paginator(queryset, size).get_page(request.GET.get("page"))
+
+
+@never_cache
+@login_not_required
+def health(request):
+    """For an outside monitor: is the app up, with its database and its every-minute check?"""
+    try:
+        User.objects.exists()
+    except DatabaseError:
+        return HttpResponse("database not reachable", status=503, content_type="text/plain")
+    if server.checks_stopped():
+        return HttpResponse("class check stopped", status=503, content_type="text/plain")
+    return HttpResponse("ok", content_type="text/plain")
 
 
 def home(request):
@@ -123,6 +136,7 @@ def home(request):
             "People who have not agreed to WhatsApp messages", str(silent), reverse("messages") + "?show=people"
         ))
     todo = [(label, detail, reverse("messages") + "?show=problems") for label, detail in whatsapp.health()] + todo
+    todo = [(label, detail, "") for label, detail in server.problems()] + todo
     return render(request, "ops/home_operations.html", {
         "counts": counts, "todo": todo, "today": today,
         "alerts": sorted(

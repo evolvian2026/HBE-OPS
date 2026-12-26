@@ -138,31 +138,21 @@ match the approved templates.
 
 ## Live server
 
-Set these environment variables, run `migrate` and `collectstatic`, create the first admin with
-`python manage.py create_admin`, and serve `config.wsgi` with gunicorn behind HTTPS.
+**Follow [deploy/README.md](deploy/README.md)** to set up AWS with a Neon database. The scripts there
+handle everything below; this is only for another kind of server.
 
 | Variable | Example |
 |---|---|
 | `SECRET_KEY` | a long random value |
-| `DATABASE_URL` | `postgres://user:password@host/dbname` |
+| `DATABASE_URL` | `postgresql://user:password@host/dbname?sslmode=require` |
 | `ALLOWED_HOSTS` | `ops.example.com` |
 | `CSRF_TRUSTED_ORIGINS` | `https://ops.example.com` |
 | `SUPPORT_PHONE` | central team number shown to trainers |
 | `DEDUCTIONS_ACTIVE` | `1` once deductions really apply to pay; leave unset during the pilot |
+| `STATE_DIR` | a folder where the check and the backup leave time stamps, so the app can warn when they stop |
 
-Run the class checks every minute, for example with cron. No alerts or messages go out without it:
-
-```
-* * * * * cd /path/to/app && .venv/bin/python manage.py check_classes
-```
-
-The proxy must set `X-Forwarded-Proto` itself and discard any value sent by the browser.
-
-### Neon database
-
-Use the connection string from Neon's dashboard as `DATABASE_URL`, including `?sslmode=require`.
-Run `migrate` with the direct address; the app can use the pooled (`-pooler`) one. The string contains
-the password, so keep it out of this repository.
+Run `check_classes` every minute. No alerts or messages go out without it. The proxy must set
+`X-Forwarded-Proto` itself and discard any value sent by the browser.
 
 ## Tests
 

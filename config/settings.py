@@ -119,3 +119,7 @@ WHATSAPP_APP_SECRET = os.environ.get("WHATSAPP_APP_SECRET", "")  # proves that r
 WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
 WHATSAPP_LANGUAGE = os.environ.get("WHATSAPP_LANGUAGE", "en")
 WHATSAPP_API = os.environ.get("WHATSAPP_API", "https://graph.facebook.com/v24.0")
+
+# On a server, the every-minute check and the nightly backup leave a time stamp here,
+# so that the app can warn when either of them stops.
+STATE_DIR = Path(os.environ["STATE_DIR"]) if os.environ.get("STATE_DIR") else None

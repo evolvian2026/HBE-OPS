@@ -54,6 +54,7 @@ urlpatterns = [
     path("rubrics/<int:pk>/", views.rubric_edit, name="rubric_edit"),
     path("my/vivas/<int:pk>/", views.my_viva, name="my_viva"),
     path("my/vivas/<int:pk>/save/", views.my_viva_save, name="my_viva_save"),
+    path("health/", views.health, name="health"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("records/", views.records, name="records"),
     path("records/excel/", views.records_excel, name="records_excel"),

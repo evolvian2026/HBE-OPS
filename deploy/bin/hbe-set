@@ -1,0 +1,27 @@
+#!/bin/bash
+# Change one setting, then restart: sudo hbe-set WHATSAPP_TOKEN
+# The value is typed, never given on the command line, so it stays out of the history.
+set -euo pipefail
+. /opt/hbe-ops/deploy/bin/common.sh
+need_root
+name="${1:-}"
+allowed="DATABASE_URL SUPPORT_PHONE DEDUCTIONS_ACTIVE BACKUP_BUCKET WHATSAPP_TOKEN WHATSAPP_PHONE_ID WHATSAPP_APP_SECRET WHATSAPP_VERIFY_TOKEN WHATSAPP_LANGUAGE WHATSAPP_API"
+[ $# = 1 ] || die "Give only the name of the setting. You will be asked for the value."
+[[ " $allowed " == *" $name "* ]] || die "Use one of: $allowed"
+read -rsp "New value for $name (hidden): " value; echo
+if [ "$name" = DATABASE_URL ]; then
+  check_database "$value"
+  value="$DB_CLEAN"
+  systemctl stop hbe-check.timer
+fi
+set_value "$name" "$value"
+if [ "$name" = DATABASE_URL ]; then
+  hbe-manage migrate --noinput
+  # The last backup is of another database, so make the app ask for a new one.
+  touch -d '1970-01-02' /var/lib/hbe-ops/last-backup
+  systemctl start hbe-check.timer
+fi
+systemctl restart hbe-ops
+systemctl start hbe-check
+wait_healthy || die "Saved, but the app is not healthy. See: sudo journalctl -u hbe-ops -n 50"
+echo "Saved. The app is running with the new value."

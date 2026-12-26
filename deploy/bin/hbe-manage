@@ -1,0 +1,8 @@
+#!/bin/bash
+# Run a management command with the live settings, e.g. sudo hbe-manage create_admin
+set -euo pipefail
+. /opt/hbe-ops/deploy/bin/common.sh
+need_root
+load_env
+cd "$APP"
+exec setpriv --reuid=hbe --regid=hbe --init-groups env HOME="$STATE" "$VENV/bin/python" manage.py "$@"

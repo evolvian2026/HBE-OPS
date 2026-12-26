@@ -1,0 +1,22 @@
+#!/bin/bash
+# Restore a backup into an EMPTY database, for practice or after a disaster.
+# It never touches the live database: sudo hbe-restore /var/backups/hbe-ops/<file>
+set -euo pipefail
+. /opt/hbe-ops/deploy/bin/common.sh
+need_root
+file="${1:-}"
+[ -f "$file" ] || die "Give the backup file. To fetch one: sudo /opt/hbe-ops-aws/bin/aws s3 cp s3://<bucket>/<name> ."
+load_env
+read -rsp "Address of an EMPTY database (hidden): " target; echo
+check_database "$target"
+settings="$(pg_env "$DB_CLEAN")"
+eval "$settings"
+# This check also protects the live database, which is never empty.
+tables="$(psql -XAtqc "select count(*) from pg_tables where schemaname = 'public'")"
+[ "$tables" = 0 ] || die "That database is not empty. Nothing was changed."
+pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname="$PGDATABASE" "$file"
+echo "Restored. The copy contains:"
+for table in user project student classsession breach vivaresult question; do
+  printf '  %-14s %s\n' "$table" "$(psql -XAtqc "select count(*) from ops_$table")"
+done
+echo "To use it as the live database: sudo hbe-set DATABASE_URL"

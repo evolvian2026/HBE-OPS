@@ -1,0 +1,34 @@
+#!/bin/bash
+# Install the newest version from GitHub: sudo hbe-update
+set -euo pipefail
+. /opt/hbe-ops/deploy/bin/common.sh
+
+main() {
+  need_root
+  local before
+  before="$(git -C "$APP" rev-parse HEAD)"
+  echo "Backing up first..."
+  hbe-backup || die "No update without a backup. Fix the backup first."
+  git -C "$APP" pull -q --ff-only
+  "$VENV/bin/pip" install -q --disable-pip-version-check -r "$APP/deploy/requirements.lock"
+  # Try the new version before touching the one that is running.
+  if ! hbe-manage shell -c 'import config.wsgi, ops.urls' >/dev/null; then
+    git -C "$APP" reset -q --hard "$before"
+    "$VENV/bin/pip" install -q --disable-pip-version-check -r "$APP/deploy/requirements.lock"
+    die "The new version does not start, so nothing was changed. The app is still running the version before."
+  fi
+  . /opt/hbe-ops/deploy/bin/install-files.sh
+  install_files
+  hbe-manage migrate --noinput -v0
+  hbe-manage collectstatic --noinput -v0
+  systemctl restart hbe-ops
+  systemctl start hbe-check
+  if ! wait_healthy; then
+    echo "The new version is not healthy. See: sudo journalctl -u hbe-ops -n 50" >&2
+    die "The version before was $before. Ask for help before going back, as the database may have changed."
+  fi
+  echo "Updated to $(git -C "$APP" log -1 --format='%h, %s'). The app is running."
+}
+
+# On one line, because the update replaces this file while it runs.
+main "$@"; exit

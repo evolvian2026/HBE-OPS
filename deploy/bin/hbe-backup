@@ -1,0 +1,28 @@
+#!/bin/bash
+# Back up the database, check the copy, and store it off this server.
+set -euo pipefail
+. /opt/hbe-ops/deploy/bin/common.sh
+need_root
+load_env
+umask 077
+mkdir -p /var/backups/hbe-ops
+cd /var/backups/hbe-ops
+exec 9> lock
+flock -n 9 || die "Another backup is running."
+settings="$(pg_env "$DATABASE_URL")" || die "DATABASE_URL is not valid."
+eval "$settings"
+name="hbe-ops-$(date +%Y-%m-%d-%H%M%S).dump"
+# A failed backup leaves only this file, which the next one overwrites.
+pg_dump --format=custom --no-owner --no-acl --file=unfinished
+pg_restore --list unfinished > contents
+grep -q 'TABLE DATA public ops_user ' contents || die "The backup is not complete."
+mv unfinished "$name"
+echo "Saved /var/backups/hbe-ops/$name ($(stat -c %s "$name") bytes)"
+if [ -z "${BACKUP_BUCKET:-}" ]; then
+  die "This copy is only on this server. Set BACKUP_BUCKET to keep copies elsewhere."
+fi
+/opt/hbe-ops-aws/bin/aws s3 cp --only-show-errors "$name" "s3://$BACKUP_BUCKET/$name"
+echo "Copied to s3://$BACKUP_BUCKET/$name"
+touch /var/lib/hbe-ops/last-backup
+# Keep a week here. The bucket keeps everything.
+find /var/backups/hbe-ops -maxdepth 1 -name 'hbe-ops-*.dump' -mtime +7 -delete

@@ -1,0 +1,24 @@
+[Unit]
+Description=HBE Ops web app
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+User=hbe
+Group=hbe
+WorkingDirectory=/opt/hbe-ops
+EnvironmentFile=/etc/hbe-ops.env
+# No access log: some addresses hold private tokens.
+ExecStart=/opt/hbe-ops-venv/bin/gunicorn config.wsgi --bind 127.0.0.1:8000 --workers 3 --threads 4 --timeout 120 --worker-tmp-dir /dev/shm
+Restart=always
+RestartSec=3
+StateDirectory=hbe-ops
+StateDirectoryMode=0750
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

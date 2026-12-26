@@ -1,0 +1,9 @@
+[Unit]
+Description=HBE Ops nightly backup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hbe-backup
+TimeoutStartSec=1800
